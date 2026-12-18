@@ -1,0 +1,28 @@
+nav [aria-current]{text-decoration:underline 4px var(--gold);text-underline-offset:7px}
+.story{max-width:1190px;padding:0}
+.intro,.chapter{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center}
+.story section{padding:clamp(36px,5vw,72px) 0}
+.story h1{font:clamp(66px,6.8vw,97px)/.87 J;letter-spacing:-.024em;text-shadow:none;margin:16px 0 24px}
+.story p{font:18px/1.55 Arial;margin:0 0 16px;max-width:56ch}
+.label{font:bold 14px monospace;letter-spacing:.07em;text-transform:uppercase}
+.cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:27px}
+#portraits{display:grid;grid-template-columns:repeat(4,1fr);border-radius:12px;overflow:hidden;border:2px solid;box-shadow:4px 5px;background:#b5e5ff}
+#portraits a{aspect-ratio:1;overflow:hidden}
+#portraits img{width:100%;display:block;transition:transform .15s}
+#portraits a:hover img,#portraits a:focus-visible img{transform:scale(1.17)}
+#portraits a:nth-child(4n+1){background:#ffd384}
+#portraits a:nth-child(4n+3){background:#b7e7b8}
+#portraits a:nth-child(4n){background:#ffc0d9}
+#portraits a:nth-child(5),#portraits a:nth-child(11){background:#cfbeff}
+#portraits a:nth-child(6),#portraits a:nth-child(9){background:#ffa987}
+#portraits a:nth-child(7){background:#ffe492}
+#portraits a:nth-child(8){background:#92e1da}
+.under,.story p a{text-decoration:underline;text-underline-offset:3px}
+.chapter,.guide,.lore{border-top:2px solid}
+.chapter{align-items:start;grid-template-columns:36% 1fr}
+.story h2{font-size:clamp(38px,4.6vw,68px);line-height:.94;margin:14px 0 24px}
+.equation{display:flex;justify-content:center;align-items:center;background:#c9efff;border:2px solid;border-radius:9px;font:clamp(26px,4vw,56px) J;gap:12px;white-space:nowrap;overflow:hidden;max-width:650px;margin:26px 0}
+.equation img{display:block;width:clamp(60px,9vw,115px)}
+summary{font:26px J;cursor:pointer;padding:17px 0}details{border-bottom:1px solid #cac9c3}
+@media(max-width:925px){.intro,.chapter{grid-template-columns:1fr;gap:0}.story{max-width:680px}.story h1{font-size:clamp(51px,11.5vw,82px)}.story p{font-size:17px}#portraits{margin-top:35px}.cta .btn{font-size:15px;padding:11px}.cta{gap:10px}}
+@media(max-width:675px){nav a#about{display:none}nav a[href="./"]:not(#logo){display:inline-block}}

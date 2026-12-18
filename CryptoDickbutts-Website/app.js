@@ -1,0 +1,131 @@
+const $=id=>document.getElementById(id),db=new Map(catalog),cache=new Map(),modal=$('modal'),body=$('body'),grid=$('grid')
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+({download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',search:'<circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/>',filter:'<path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>',dice:'<g transform="rotate(15 12 12)"><rect x="3" y="3" width="18" height="18" rx="3"/><path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M16 16h.01M8 16h.01"/></g>'})[k]+'</svg>'
+document.querySelectorAll('[data-i]').forEach(n=>n.outerHTML=icon(n.dataset.i))
+const colors=['#ffd692','#bde6bf','#ffc5d8','#afe0f9','#ded0ff','#ffb18d','#abe3da','#f4e48e','#ffc0ae','#cedafc','#bfe8b0','#f3c2df']
+let timer,results=[],limit=0,selected={},opened
+function notify(t){let n=$('toast');(modal.open?modal:document.body).append(n);n.hidden=false;n.textContent=t;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,2100)}
+const featuredIds=new Set([2306, 261, 4998, 4870, 1036, 270, 403, 1940, 5012, 4376, 1177, 4380, 289, 3874, 4133, 294, 167, 550, 680, 5290, 2680, 2360, 827, 1084, 573, 315, 317, 574, 4028, 1856, 3009, 2756, 3516, 831, 2113, 3448, 1737, 204, 4941, 2511, 208, 1617, 469, 216, 2905, 219, 1756, 3804, 3419, 2781, 2920, 3307, 633, 2803, 2676, 3700, 4086, 755, 1272, 3699, 1531, 893, 2558])
+let featured
+async function src(id,bg=0){
+ if(!bg&&featuredIds.has(id)){
+   featured??=fetch('featured.json').then(r=>r.json()).catch(()=>null)
+   let thumb=(await featured)?.[id]
+   if(thumb)return 'data:image/png;base64,'+thumb
+ }
+ if(id===5000)return 'og5000.webp'
+ let n=Math.floor(id/100)
+ if(!cache.has(n))cache.set(n,fetch('sheet'+n+'.json').then(r=>r.json()).catch(e=>{cache.delete(n);throw e}))
+ return 'data:image/png;base64,'+(await cache.get(n))[id][+bg]
+}
+function pic(id,bg=false){let i=new Image;i.alt='CryptoDickbutt #'+id;src(id,bg).then(s=>i.src=s).catch(()=>notify('Artwork unavailable. Please reload.'));return i}
+function save(s,name){let a=document.createElement('a');a.href=s;a.download=name;document.body.append(a);a.click();a.remove()}
+async function download(id,bg=false,size='54'){
+ let url=await src(id,bg),name='CryptoDickbutt-'+id+(bg?'-original':'-transparent')
+ if(size==='54')return save(url,name+'.png')
+ let i=new Image;i.src=url;await i.decode()
+ let c=document.createElement('canvas'),g=c.getContext('2d'),w=c.width=c.height=size==='svg'?54:+size;g.imageSmoothingEnabled=false;g.drawImage(i,0,0,w,w)
+ if(size!=='svg')return save(c.toDataURL(),name+'-'+size+'.png')
+ let a=g.getImageData(0,0,54,54).data,paths={}
+ for(let j=0;j<a.length;j+=4)if(a[j+3]){
+ let k='rgba('+[a[j],a[j+1],a[j+2],a[j+3]/255].join(',')+')';paths[k]=(paths[k]||'')+'M'+(j/4%54)+' '+Math.floor(j/216)+'h1v1h-1z'
+ }
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 54" width="1080" height="1080" shape-rendering="crispEdges">'+Object.entries(paths).map(([k,d])=>'<path fill="'+k+'" d="'+d+'"/>').join('')+'</svg>'
+ save('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),name+'.svg')
+}
+function art(){
+ let c=$('art'),g=c.getContext('2d'),W=c.width=Math.round(c.clientWidth/2.6),H=c.height=Math.round(c.clientHeight/2.6)
+ function box(x,y,w,h,k){g.fillStyle=k;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+ function cloud(x,y,s){for(let [a,b,w,h] of [[0,0,44,4],[5,-4,33,5],[11,-8,15,5],[14,-11,8,4],[30,-6,5,4]])box(x+a*s,y+b*s,w*s,h*s,'#fffef8')}
+ cloud(W*.035,H*.3,.84);cloud(W*.155,H*.52,.55);cloud(W*.84,H*.3,.69);cloud(W*.94,H*.5,.6)
+ for(let [x,y] of [[.19,.25],[.215,.31],[.805,.46],[.83,.4]]){for(let j=-1;j<=1;j+=2)for(let t=0;t<3;t++)box(x*W+j*t,y*H-t*.65,1,1,'#22212b')}
+ box(0,H-10,W,10,'#79d5e5');box(0,H-8,W,3,'#a7e9e6');box(0,H-6,W,2,'white');box(0,H-5,W,5,'#ffdf91')
+ for(let x=0;x<W;x+=13)box(x,H-9,6,1,'white')
+ function tree(x,s,sign){let h=H-3
+ function dot(u,v,w,k){box(x+u*s*sign,h+v*s,w*s,w*s,k)}
+ for(let i=0;i<35;i++){let u=12*Math.sin(i/26);dot(u,-i,5,'#562f2e');dot(u+1,-i,3,i%4?'#b96329':'#e59949')}
+ for(let [dx,dy,f] of [[-16,15,10],[13,19,12],[24,6,9],[-23,3,9],[-12,-11,6],[17,-10,6]]){
+ for(let i=0;i<=23;i++){
+ let t=i/23,u=13+t*dx,v=-32+dy*t-f*Math.sin(t*Math.PI),l=Math.round(Math.sin(t*Math.PI)*6)
+ for(let j=0;j<=l;j++)dot(u,v+j,1.6,j===l?'#154933':j<2?'#84d849':i%5===0?'#218d3b':'#36a746')
+ }}
+ dot(13,-31,4,'#662f24');dot(9,-33,4,'#813321')
+ for(let j=0;j<22;j++){let u=j-5,v=-Math.round(3+4*Math.sin(j*.6));for(let y=v;y<=2;y++)dot(u,y,1.3,y===v?'#8ac941':'#318947')}
+ }
+ if(W>235){tree(2,Math.min(1.4,W/335),1);tree(W-5,Math.min(1.4,W/335),-1)}
+}
+art();window.addEventListener('resize',art)
+$('logo').prepend(pic(270))
+function parade(){
+ let ids=[1756,1940,294,167,574,469,1177,219,261,317,827,315]
+ let d=Math.floor(Date.now()/86400000)%ids.length
+ for(let id of [...ids.slice(d),...ids.slice(0,d)]){let b=document.createElement('button');b.append(pic(id));b.title='#'+id;b.onclick=()=>openId(id);$('parade').append(b)}
+}
+parade()
+let counts={}
+for(let [,t] of catalog)for(let [k,v] of Object.entries(t)){counts[k]??={};counts[k][v]=(counts[k][v]||0)+1}
+for(let k of ['Skin','Hat','Eyes','Body','Hand','Shoes','Mouth','Nose','Butt','Dick','Special','Background','Legendary']){
+ let l=document.createElement('label'),s=document.createElement('select');l.textContent=k;l.append(s);s.add(new Option('All',''))
+ for(let v of Object.keys(counts[k]).sort())s.add(new Option(v+' ('+counts[k][v]+')',v))
+ s.id='f'+k;s.onchange=()=>{if(s.value)selected[k]=s.value;else delete selected[k];search()};$('filters').append(l)
+}
+$('filter').onclick=()=>{$('filters').hidden=!$('filters').hidden;$('filter').setAttribute('aria-expanded',!$('filters').hidden)}
+function search(){
+ let terms=$('q').value.trim().toLowerCase().split(/\s+/),sort=$('sort').value
+ results=catalog.filter(([id,t])=>Object.entries(selected).every(([k,v])=>t[k]===v)&&terms.every(q=>!q||(/^#?\d+$/.test(q)?id===Number(q.replace('#','')):Object.entries(t).flat().join(' ').toLowerCase().includes(q))))
+ if(/^#?5000$/.test($('q').value.trim())&&!Object.keys(selected).length)results=[[5000,{}]]
+ if(sort==='desc')results.reverse()
+ if(sort==='traits')results.sort((a,b)=>Object.keys(b[1]).length-Object.keys(a[1]).length)
+ if(sort==='shuffle')for(let i=results.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[results[i],results[j]]=[results[j],results[i]]}
+ $('chips').replaceChildren()
+ for(let k in counts){$('f'+k).value=selected[k]||'';if(selected[k]){let b=document.createElement('button');b.textContent=k+' · '+selected[k]+' ×';b.onclick=()=>{delete selected[k];search()};$('chips').append(b)}}
+ if(Object.keys(selected).length||$('q').value){let b=document.createElement('button');b.textContent='Clear all';b.onclick=clearAll;$('chips').append(b)}
+ $('count').textContent='('+results.length.toLocaleString('en-US')+')';$('empty').hidden=!!results.length;$('random').disabled=!results.length;grid.replaceChildren();limit=0;more()
+}
+function clearAll(){selected={};$('q').value='';search()}
+function more(){
+ for(let [id,t] of results.slice(limit,limit+24)){
+ let card=document.createElement('div');card.className='card';card.style.setProperty('--bg',colors[limit++%colors.length])
+ card.innerHTML='<button class=pic></button><div class=meta><button>#'+id+'</button><a class=small download="CryptoDickbutt-'+id+'-transparent.png" title="Download transparent PNG" aria-label="Download transparent PNG for '+id+'">'+icon('download')+'</a></div>'
+ card.firstChild.append(pic(id));card.firstChild.onclick=card.lastChild.firstChild.onclick=()=>openId(id)
+ let dl=card.querySelector('a')
+ if(id===5000){dl.download='CryptoDickbutt-5000-OG.webp';dl.title='Download OG WebP';dl.setAttribute('aria-label',dl.title);card.querySelector('.meta button').textContent='#5000 OG'}
+ src(id).then(url=>dl.href=url);grid.append(card)
+ }
+ $('more').hidden=limit>=results.length;$('more').textContent='Show more · '+limit.toLocaleString('en-US')+' of '+results.length.toLocaleString('en-US')
+}
+$('clear').onclick=clearAll;$('q').oninput=$('sort').onchange=search;$('more').onclick=more
+$('random').onclick=()=>openId(results[Math.floor(Math.random()*results.length)][0])
+$('daily').onclick=()=>openId(catalog[(Math.floor(Date.now()/86400000)*7919)%5200][0])
+$('today2').onclick=$('daily').onclick
+function openId(id){
+ if(id===5000){
+ history.replaceState(null,'','#5000')
+ body.innerHTML='<h2>#5000 · CryptoDickbutts OG</h2><img class=ogart src="og5000.webp" alt="CryptoDickbutt #5000"><p>Accounted for. The original collection already had a #5000, so the next contract skipped that number. This OG is archived separately from the 5,200.</p><div class=oglinks><a class="btn gold" download="CryptoDickbutt-5000-OG.webp" href="og5000.webp">Download WebP</a><a class=btn href="https://opensea.io/item/ethereum/0x495f947276749ce646f68ac8c248420045cb7b5e/49272215164227341957529616276745060366364320606730995167344709402123468537857" target=_blank rel=noopener>View on OpenSea</a><a class=btn href="https://etherscan.io/address/0x42069abfe407c60cf4ae4112bedead391dba1cdb#code" target=_blank rel=noopener>Contract</a></div>'
+ if(!modal.open)modal.showModal();modal.scrollTop=0;return
+ }
+ if(!db.has(id))return
+ opened=id;history.replaceState(null,'','#'+id)
+ let t=db.get(id),context=results.some(r=>r[0]===id)&&results.length>1?results:catalog,index=context.findIndex(r=>r[0]===id)
+ body.innerHTML='<div class=detail><div><div class=preview id=preview></div><div class="row between"><button id=prev>Previous</button><button id=next>Next</button></div><select class=full id=background aria-label="Background"><option value=0>Transparent</option><option value=1>Original background</option></select><select class=full aria-label="Download size" id=size><option value=54>PNG · 54 × 54</option><option value=540>PNG · 540 × 540</option><option value=1080>PNG · 1080 × 1080</option><option value=2160>PNG · 2160 × 2160</option><option value=svg>SVG · vector</option></select><button class="btn gold full" id=dl>'+icon('download')+' Download</button><button class="btn full" id=copy>Copy image</button></div><div><h2>#'+id+'</h2><p>'+(t.Skin||'Legendary')+'</p><div id=traits class=traits></div><div class=row><button class=btn id=link>Copy link</button><button class=btn id=twin>Find twin</button></div><div class=row><a href="studio.html?id='+id+'">Sticker Studio</a> · <a href="https://opensea.io/item/ethereum/0x42069abfe407c60cf4ae4112bedead391dba1cdb/'+id+'" target=_blank rel=noopener>OpenSea</a></div></div></div>'
+ for(let [k,v] of Object.entries(t)){
+ let b=document.createElement('button');b.innerHTML='<small>'+k+' · '+(counts[k][v]/52).toFixed(2)+'%</small>'+v
+ b.onclick=()=>{modal.close();$('q').value='';selected={[k]:v};search();$('q').scrollIntoView({block:'center'})};$('traits').append(b)
+ }
+ let bg=()=>+$('background').value
+ $('background').onchange=()=>$('preview').replaceChildren(pic(id,bg()));$('background').onchange()
+ $('dl').onclick=()=>download(id,bg(),$('size').value)
+ $('copy').onclick=async()=>{try{let i=$('preview').firstChild;await i.decode();let c=document.createElement('canvas');c.width=c.height=1080;let g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,0,0,1080,1080);await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>c.toBlob(r))})]);notify('Copied at 1080 × 1080')}catch{notify('Clipboard unavailable. Use Download.')}}
+ $('prev').onclick=()=>openId(context[(index+context.length-1)%context.length][0]);$('next').onclick=()=>openId(context[(index+1)%context.length][0])
+ $('link').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notify('Link copied')}catch{prompt('Copy this link',location.href)}}
+ $('twin').onclick=()=>{let best=-Infinity,pick
+ for(let [n,u] of catalog)if(n!==id){
+ let score=0;for(let k of new Set([...Object.keys(t),...Object.keys(u)]))score+=t[k]===u[k]?(k==='Skin'?4:k==='Background'?.25:2):-.45
+ if(t.Legendary&&u.Legendary)score+=10
+ if(score>best){best=score;pick=n}}
+ openId(pick)}
+ if(!modal.open)modal.showModal();modal.scrollTop=0
+}
+$('close').onclick=()=>modal.close()
+modal.onclose=()=>{opened=null;history.replaceState(null,'',location.pathname+location.search)}
+document.onkeydown=e=>{if(e.key==='/'&&!modal.open&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}}
+search();if(location.search==='?today'){history.replaceState(null,'',location.pathname);$('daily').click()}else openId(+location.hash.slice(1));window.onhashchange=()=>{if(location.hash)openId(+location.hash.slice(1));else modal.close()}
