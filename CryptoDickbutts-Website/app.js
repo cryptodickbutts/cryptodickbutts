@@ -61,12 +61,9 @@ function parade(){
  for(let id of [...ids.slice(d),...ids.slice(0,d)]){let b=document.createElement('button');b.append(pic(id));b.title='#'+id;b.onclick=()=>openId(id);$('parade').append(b)}
 }
 parade()
-// Count mapped accessory traits, not background or base skin.
-function traitCount(t){
- if(t.Legendary)return t.Legendary==='Prototype'?0:null
- return Object.keys(t).filter(k=>k!=='Skin'&&k!=='Background').length
-}
-const countCategory='Trait Count',countKey=t=>String(traitCount(t)??'Unclassified')
+// Count every recorded trait, including skin and background.
+function traitCount(t){return Object.keys(t).length}
+const countCategory='Trait Count',countKey=t=>String(traitCount(t))
 let counts={}
 $('sort').add(new Option('Fewest traits','fewest'),$('sort').options[3])
 for(let [,t] of catalog)for(let [k,v] of Object.entries(t)){counts[k]??={};counts[k][v]=(counts[k][v]||0)+1}
@@ -74,8 +71,8 @@ counts[countCategory]={}
 for(let [,t] of catalog){let v=countKey(t);counts[countCategory][v]=(counts[countCategory][v]||0)+1}
 for(let k of [countCategory,'Skin','Hat','Eyes','Body','Hand','Shoes','Mouth','Nose','Butt','Dick','Special','Background','Legendary']){
  let l=document.createElement('label'),s=document.createElement('select');l.textContent=k;l.append(s);s.add(new Option('All',''))
- if(k===countCategory){l.title='Accessory trait count excludes skin and background. Unclassified legendaries have no mapped accessory traits.';s.setAttribute('aria-label','Trait Count')}
- for(let v of Object.keys(counts[k]).sort())s.add(new Option((k===countCategory&&v!=='Unclassified'?v+(v==='1'?' trait':' traits'):v)+' ('+counts[k][v]+')',v))
+ if(k===countCategory){l.title='Counts every recorded trait, including Skin and Background.';s.setAttribute('aria-label','Trait Count')}
+ for(let v of Object.keys(counts[k]).sort(k===countCategory?(a,b)=>Number(a)-Number(b):undefined))s.add(new Option((k===countCategory?v+(v==='1'?' trait':' traits'):v)+' ('+counts[k][v]+')',v))
  s.id='f'+k;s.onchange=()=>{if(s.value)selected[k]=s.value;else delete selected[k];search()};$('filters').append(l)
 }
 $('filter').onclick=()=>{$('filters').hidden=!$('filters').hidden;$('filter').setAttribute('aria-expanded',!$('filters').hidden)}
@@ -86,7 +83,6 @@ function search(){
  if(sort==='desc')results.reverse()
  if(sort==='traits'||sort==='fewest')results.sort((a,b)=>{
   const x=traitCount(a[1]),y=traitCount(b[1])
-  if(x===null||y===null)return x===y?0:x===null?1:-1
   return sort==='traits'?y-x:x-y
  })
  if(sort==='shuffle')for(let i=results.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[results[i],results[j]]=[results[j],results[i]]}
