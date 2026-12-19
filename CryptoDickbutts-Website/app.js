@@ -3,17 +3,10 @@ const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+({download:'<path d
 document.querySelectorAll('[data-i]').forEach(n=>n.outerHTML=icon(n.dataset.i))
 let timer,results=[],limit=0,selected={},opened
 function notify(t){let n=$('toast');(modal.open?modal:document.body).append(n);n.hidden=false;n.textContent=t;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,2100)}
-const featuredIds=new Set([2306, 261, 4998, 4870, 1036, 270, 403, 1940, 5012, 4376, 1177, 4380, 289, 3874, 4133, 294, 167, 550, 680, 5290, 2680, 2360, 827, 1084, 573, 315, 317, 574, 4028, 1856, 3009, 2756, 3516, 831, 2113, 3448, 1737, 204, 4941, 2511, 208, 1617, 469, 216, 2905, 219, 1756, 3804, 3419, 2781, 2920, 3307, 633, 2803, 2676, 3700, 4086, 755, 1272, 3699, 1531, 893, 2558])
-let featured
 async function src(id,bg=0){
- if(!bg&&featuredIds.has(id)){
-   featured??=fetch('featured.json').then(r=>r.json()).catch(()=>null)
-   let thumb=(await featured)?.[id]
-   if(thumb)return 'data:image/png;base64,'+thumb
- }
  if(id===5000)return 'og5000.webp'
  let n=Math.floor(id/100)
- if(!cache.has(n))cache.set(n,fetch('sheet'+n+'.json?v=alpha-repair-1').then(r=>r.json()).catch(e=>{cache.delete(n);throw e}))
+ if(!cache.has(n))cache.set(n,fetch('sheet'+n+'.json?v=alpha-repair-2').then(r=>r.json()).catch(e=>{cache.delete(n);throw e}))
  return 'data:image/png;base64,'+(await cache.get(n))[id][+bg]
 }
 function pic(id,bg=false){let i=new Image;i.alt='CryptoDickbutt #'+id;src(id,bg).then(s=>i.src=s).catch(()=>notify('Artwork unavailable. Please reload.'));return i}
@@ -54,12 +47,22 @@ function art(){
 }
 art();window.addEventListener('resize',art)
 $('logo').prepend(pic(270))
-function parade(){
- let ids=[1756,1940,294,167,574,469,1177,219,261,317,827,315]
- let d=Math.floor(Date.now()/86400000)%ids.length
- for(let id of [...ids.slice(d),...ids.slice(0,d)]){let b=document.createElement('button');b.append(pic(id));b.title='#'+id;b.onclick=()=>openId(id);$('parade').append(b)}
+// Sample from the entire indexed collection without replacement.
+const paradeIds=catalog.map(r=>r[0])
+for(let i=0;i<12;i++){
+ let j=i+Math.floor(Math.random()*(paradeIds.length-i))
+ ;[paradeIds[i],paradeIds[j]]=[paradeIds[j],paradeIds[i]]
 }
-parade()
+function parade(){
+ const count=matchMedia('(max-width:625px)').matches?6:matchMedia('(max-width:810px)').matches?8:matchMedia('(max-width:1050px)').matches?10:12
+ let el=$('parade')
+ while(el.children.length>count)el.lastElementChild.remove()
+ for(let i=el.children.length;i<count;i++){
+   let id=paradeIds[i],b=document.createElement('button')
+   b.append(pic(id));b.title='#'+id;b.onclick=()=>openId(id);el.append(b)
+ }
+}
+parade();window.addEventListener('resize',parade)
 // Count every recorded trait, including skin and background.
 function traitCount(t){return Object.keys(t).length}
 const countCategory='Trait Count',countKey=t=>String(traitCount(t))
