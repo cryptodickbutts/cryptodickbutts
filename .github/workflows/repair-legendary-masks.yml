@@ -1,0 +1,103 @@
+name: Repair three legendary sticker masks
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply verified pixel changes
+        run: |
+          python -m pip install Pillow==11.3.0
+          python - <<'PY'
+          import base64, hashlib, io, json, zipfile
+          from pathlib import Path
+          from PIL import Image
+          p = Path('CryptoDickbutts-Website')
+          patches = {
+              '1430': ('sheet14.json', 'b1bbfcf393d781882205ac3ee0043b59db9902f5f259283dafee5a804d10afdb', '22efdc202b8f1d6f7a9ce9e1848fd309ae215d46b2fe24c7f25bd59d48481087', '8blli7.1yitr1', '39x6zb.99hodp', 48),
+              '3302': ('sheet33.json', '69d27d4d6f34e2d85e7afd673d568f6047a6445e45a8450a9ec79dd5f97a029f', '932643d6a7214c38593ca4131ddc5e4e7803ea3a8950a591e6926306c8ee04f4', '-qodu0y.2ljeyi', '-lak3b6.-zht5ue', 8),
+              '3680': ('sheet36.json', '8c420447a9f1286fc402b2f6cde18d3e732eabc518dfcdafcc376e163a960e46', '2e5dbd57064603412b237bec686be4d81257451be6b71d64225262d5442ddcb9', '5jo0u8.r1bllg', '2ov0sr.-9plkzd', 1)
+          }
+          studio = (p/'studio.html').read_text()
+          featured = (p/'featured.json').read_text()
+          files = {}
+          zipfix = {}
+          for id, (sheet, oldsha, origsha, oldhash, newhash, expected) in patches.items():
+              raw = (p/sheet).read_text()
+              old, orig = json.loads(raw)[id]
+              oldbytes, origbytes = map(base64.b64decode, (old, orig))
+              assert hashlib.sha256(oldbytes).hexdigest() == oldsha, id
+              assert hashlib.sha256(origbytes).hexdigest() == origsha, id
+              a = Image.open(io.BytesIO(oldbytes)).convert('RGBA')
+              o = Image.open(io.BytesIO(origbytes)).convert('RGBA')
+              assert a.size == o.size == (54,54)
+              count = 0
+              for y in range(54):
+                  for x in range(54):
+                      xy = x,y
+                      before, original = a.getpixel(xy), o.getpixel(xy)
+                      after = before
+                      if id == '1430' and original[:3] == (106,61,23):
+                          after = original
+                      if id == '3302' and original[:3] == (87,108,74) and before[3]:
+                          after = (0,0,0,0)
+                      if id == '3680' and xy == (17,30):
+                          after = original
+                      if after != before:
+                          count += 1
+                          a.putpixel(xy, after)
+                      assert not after[3] or after == original, (id,xy)
+              assert count == expected, (id,count)
+              b = io.BytesIO()
+              a.save(b, format='PNG', optimize=True)
+              newbytes = b.getvalue()
+              new = base64.b64encode(newbytes).decode()
+              assert raw.count(old) == 1 and studio.count(old) == 1, id
+              files[sheet] = raw.replace(old,new)
+              studio = studio.replace(old,new)
+              assert studio.count('"'+oldhash+'"') == 1
+              studio = studio.replace('"'+oldhash+'"','"'+newhash+'","'+oldhash+'"')
+              featured = featured.replace(old,new)
+              zipfix['stickers/'+id+'.png'] = (oldbytes,newbytes)
+              print(id, count, 'corrected pixels')
+          files['studio.html'] = studio
+          if featured != (p/'featured.json').read_text():
+              files['featured.json'] = featured
+          zip_path = p/'CDB-Archive.zip'
+          tmp = p/'CDB-Archive.tmp'
+          with zipfile.ZipFile(zip_path) as src, zipfile.ZipFile(tmp,'w') as dst:
+              assert all(n in src.namelist() for n in zipfix)
+              for info in src.infolist():
+                  data = src.read(info.filename)
+                  if info.filename in zipfix:
+                      old,new = zipfix[info.filename]
+                      assert data == old, info.filename
+                      data = new
+                  if info.filename == 'README.txt':
+                      data = data.replace(b'Legendary cutouts are approximations.', b'Legendary cutouts are individually reviewed from flattened originals; some alpha boundaries are inferred.')
+                  dst.writestr(info,data)
+          with zipfile.ZipFile(tmp) as z:
+              assert z.testzip() is None
+          for name,data in files.items():
+              (p/name).write_text(data)
+          tmp.replace(zip_path)
+          app = p/'app.js'
+          a = app.read_text()
+          assert "fetch('sheet'+n+'.json')" in a
+          app.write_text(a.replace("fetch('sheet'+n+'.json')", "fetch('sheet'+n+'.json?v=mask-repair-1')"))
+          index = p/'index.html'
+          a = index.read_text()
+          assert 'app.js?v=original-gallery' in a
+          index.write_text(a.replace('app.js?v=original-gallery','app.js?v=mask-repair-1').replace('href="CDB-Archive.zip"','href="CDB-Archive.zip?v=mask-repair-1"'))
+          PY
+      - name: Commit the repaired assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CryptoDickbutts-Website
+          git commit -m "Restore exact legendary pixels across archive and sticker studio"
+          git push origin HEAD:main
