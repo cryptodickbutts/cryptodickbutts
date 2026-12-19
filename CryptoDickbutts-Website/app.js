@@ -13,7 +13,7 @@ async function src(id,bg=0){
  }
  if(id===5000)return 'og5000.webp'
  let n=Math.floor(id/100)
- if(!cache.has(n))cache.set(n,fetch('sheet'+n+'.json?v=mask-repair-1').then(r=>r.json()).catch(e=>{cache.delete(n);throw e}))
+ if(!cache.has(n))cache.set(n,fetch('sheet'+n+'.json?v=alpha-repair-1').then(r=>r.json()).catch(e=>{cache.delete(n);throw e}))
  return 'data:image/png;base64,'+(await cache.get(n))[id][+bg]
 }
 function pic(id,bg=false){let i=new Image;i.alt='CryptoDickbutt #'+id;src(id,bg).then(s=>i.src=s).catch(()=>notify('Artwork unavailable. Please reload.'));return i}
