@@ -10,7 +10,7 @@ async function src(id,bg=0){
  return 'data:image/png;base64,'+(await cache.get(n))[id][+bg]
 }
 function pic(id,bg=false){let i=new Image;i.alt='CryptoDickbutt #'+id;src(id,bg).then(s=>i.src=s).catch(()=>notify('Artwork unavailable. Please reload.'));return i}
-function save(s,name){let a=document.createElement('a');a.href=s;a.download=name;document.body.append(a);a.click();a.remove()}
+function save(s,name){CDBSave.save(s,name,false)}
 async function download(id,bg=false,size='54'){
  let url=await src(id,bg),name='CryptoDickbutt-'+id+(bg?'-original':'-transparent')
  if(size==='54')return save(url,name+'.png')
@@ -102,7 +102,7 @@ function more(){
  card.firstChild.append(image);card.firstChild.onclick=card.lastChild.firstChild.onclick=()=>openId(id)
  let dl=card.querySelector('a')
  if(id===5000){dl.download='CryptoDickbutt-5000-OG.webp';dl.title='Download OG WebP';dl.setAttribute('aria-label',dl.title);card.querySelector('.meta button').textContent='#5000 OG'}
- src(id).then(url=>dl.href=url);grid.append(card)
+ src(id).then(url=>dl.href=url);if(id!==5000&&CDBSave.mobile()){dl.title='Save image';dl.setAttribute('aria-label','Save image for '+id);dl.onclick=e=>{e.preventDefault();openId(id)}}grid.append(card)
  }
  $('more').hidden=limit>=results.length;$('more').textContent='Show more · '+limit.toLocaleString('en-US')+' of '+results.length.toLocaleString('en-US')
 }
@@ -125,8 +125,9 @@ function openId(id){
  }
  let bg=()=>+$('background').value
  $('background').onchange=()=>$('preview').replaceChildren(pic(id,bg()));$('background').onchange()
- $('dl').onclick=()=>download(id,bg(),$('size').value)
- $('copy').onclick=async()=>{try{let i=$('preview').firstChild;await i.decode();let c=document.createElement('canvas');c.width=c.height=1080;let g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,0,0,1080,1080);await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>c.toBlob(r))})]);notify('Copied at 1080 × 1080')}catch{notify('Clipboard unavailable. Use Download.')}}
+ const updateSaveLabel=()=>{$('dl').innerHTML=icon('download')+(CDBSave.mobile()&&$('size').value!=='svg'?' Save image':' Download')};$('size').onchange=updateSaveLabel;updateSaveLabel();
+ $('dl').onclick=()=>{let size=$('size').value;if(size==='svg')return download(id,bg(),size);let i=$('preview').firstChild;if(!i?.complete||!i.naturalWidth)return notify('Image is loading. Try again.');let name='CryptoDickbutt-'+id+(bg()?'-original':'-transparent')+(size==='54'?'':'-'+size)+'.png';try{let data=i.src;if(size!=='54'){let c=document.createElement('canvas');c.width=c.height=+size;let g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,0,0,+size,+size);data=c.toDataURL('image/png')}CDBSave.save(data,name)}catch{notify('Could not save image. Try again.')}}
+ $('copy').onclick=async()=>{try{let i=$('preview').firstChild;await i.decode();let c=document.createElement('canvas');c.width=c.height=1080;let g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,0,0,1080,1080);await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>c.toBlob(r))})]);notify('Copied at 1080 × 1080')}catch{notify('Clipboard unavailable. Use Save image or Download.')}}
  $('prev').onclick=()=>openId(context[(index+context.length-1)%context.length][0]);$('next').onclick=()=>openId(context[(index+1)%context.length][0])
  $('link').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notify('Link copied')}catch{prompt('Copy this link',location.href)}}
  $('twin').onclick=()=>{let best=-Infinity,pick
