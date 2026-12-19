@@ -1,4 +1,4 @@
-name: Refresh Developers stylesheets
+name: Remove header download button
 on:
   workflow_dispatch:
 permissions:
@@ -13,25 +13,39 @@ jobs:
           ref: main
         env:
           GIT_DEFAULT_HASH: sha256
-      - name: Bump stylesheet cache versions
+      - name: Remove redundant navigation downloads
         run: |
           python - <<'PY'
           from pathlib import Path
+          import re
           p=Path('CryptoDickbutts-Website')
-          assert 'Align every primary navigation tab' in (p/'archive.css').read_text()
-          assert 'max-width:432px' in (p/'developers.css').read_text()
+          changes={}
           for name in ['index.html','about.html','studio.html','developers.html']:
               f=p/name
-              s=f.read_text()
-              assert s.count('archive.css?v=developers-1')==1, name
-              s=s.replace('archive.css?v=developers-1','archive.css?v=developers-2')
+              old=f.read_bytes()
+              hdr=re.search(rb'<header\b[^>]*>.*?</header>',old,re.S|re.I)
+              assert hdr, name
+              header=hdr.group()
+              links=list(re.finditer(rb'<a\b[^>]*>.*?</a>',header,re.S|re.I))
+              matches=[a for a in links if b'CDB-Archive.zip' in a.group().split(b'>',1)[0]]
+              assert len(matches)==1,(name,len(matches))
+              a=matches[0]
+              new=old[:hdr.start()+a.start()]+old[hdr.start()+a.end():]
+              assert new.count(b'archive.css?v=developers-2')==1,name
+              new=new.replace(b'archive.css?v=developers-2',b'archive.css?v=nav-3')
+              scripts=lambda s:re.findall(rb'<script\b[^>]*>.*?</script>',s,re.S|re.I)
+              assert scripts(old)==scripts(new),name
+              assert old.count(b'CDB-Archive.zip')-new.count(b'CDB-Archive.zip')==1,name
               if name=='developers.html':
-                  assert 'developers.css?v=1' in s
-                  s=s.replace('developers.css?v=1','developers.css?v=2')
-              f.write_text(s)
+                  assert b'Download the archive' in new and new.count(b'<section class="idea-group">')==8
+              changes[f]=new
+              print(name, 'header download removed; scripts unchanged')
+          css=p/'archive.css'
+          changes[css]=css.read_bytes()+b'\n/* Header without bulk download: reclaim its mobile grid space. */\n@media(max-width:1100px){header nav.shell #logo{grid-area:1/1/2/9}header nav.shell > .links{grid-area:1/9/2/13}}\n'
+          for f,s in changes.items():f.write_bytes(s)
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add CryptoDickbutts-Website
-          git commit -m "Refresh mobile navigation and hero stylesheet caches"
+          git add CryptoDickbutts-Website/index.html CryptoDickbutts-Website/about.html CryptoDickbutts-Website/studio.html CryptoDickbutts-Website/developers.html CryptoDickbutts-Website/archive.css
+          git commit -m "Remove Download all from shared navigation"
           git push origin HEAD:main
