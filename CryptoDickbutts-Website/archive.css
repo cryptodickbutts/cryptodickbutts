@@ -100,3 +100,10 @@ nav [aria-current]{text-decoration:underline 4px var(--gold);text-underline-offs
   }
   header nav.shell > #daily { display: none; }
 }
+
+@media (max-width: 640px) {
+  header nav.shell > a[href="./"]:not(#logo)[aria-current="page"],
+  header nav.shell > #about[aria-current="page"] {
+    border-bottom-color: var(--gold);
+  }
+}
