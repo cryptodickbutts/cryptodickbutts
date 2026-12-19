@@ -1,4 +1,4 @@
-name: Move daily Dickbutt to search controls
+name: Randomize parade and repair remaining head pixels
 on:
   workflow_dispatch:
 permissions:
@@ -6,55 +6,164 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
         env:
           GIT_DEFAULT_HASH: sha256
-      - name: Move daily button and preserve its behavior
+      - name: Repair confirmed pixels and randomize the parade
         run: |
+          python -c 'import PIL' || python -m pip install Pillow
           python - <<'PY'
           from pathlib import Path
-          import re
-          p=Path('CryptoDickbutts-Website')
-          changes={}
-          for name in ['index.html','about.html','studio.html','developers.html']:
-              f=p/name
-              old=f.read_bytes()
-              hdr=re.search(rb'<header\b[^>]*>.*?</header>',old,re.S|re.I)
-              assert hdr,name
-              header=hdr.group()
-              links=list(re.finditer(rb'<(a|button)\b[^>]*>.*?</\1>',header,re.S|re.I))
-              hits=[m for m in links if re.search(rb'\bid=(?:"daily"|\'daily\'|daily)(?=\s|$)',m.group().split(b'>',1)[0])]
-              assert len(hits)==1,(name,len(hits))
-              link=hits[0]
-              new=old[:hdr.start()+link.start()]+old[hdr.start()+link.end():]
-              assert new.count(b'archive.css?v=nav-3')==1,name
-              new=new.replace(b'archive.css?v=nav-3',b'archive.css?v=daily-search-1')
-              if name=='index.html':
-                  assert re.search(rb'id=(?:"today2"|today2)(?=\s|>)',new),name
-                  assert new.count(b'app.js?v=alpha-repair-1')==1
-                  new=new.replace(b'app.js?v=alpha-repair-1',b'app.js?v=daily-search-1')
-              scripts=lambda s:re.findall(rb'<script\b[^>]*>.*?</script>',s,re.S|re.I)
-              if name=='studio.html':assert scripts(old)==scripts(new)
-              changes[f]=new
+          from PIL import Image
+          import zipfile, io, json, re, base64, hashlib, collections, sys, copy
+          p=Path(sys.argv[1]) if len(sys.argv)>1 else Path('CryptoDickbutts-Website')
+          def rgba(b): return Image.open(io.BytesIO(b)).convert('RGBA')
+          def png(im):
+              b=io.BytesIO(); im.save(b,'PNG',optimize=True); return b.getvalue()
+          def b64(b): return base64.b64encode(b).decode()
+          def blend(s,b):
+              r,g,bl,a=s
+              return tuple((v*a+w*(255-a)+127)//255 for v,w in zip((r,g,bl),b[:3]))+(255,)
+          def s36(n):
+              n=n if n<2**31 else n-2**32
+              if n<0:return '-'+s36(-n)
+              if n==0:return '0'
+              out=''
+              while n:out='0123456789abcdefghijklmnopqrstuvwxyz'[n%36]+out;n//=36
+              return out
+          def hashes(im):
+              src=list(im.getdata())
+              # Browser canvas normalizes transparent RGB and may round partial-alpha RGB.
+              norm=lambda r,a: min(255,((r*a+127)//255*255+a//2)//a) if a else 0
+              results=[]
+              for rounded in (True,False):
+                  h,j=2166136261,799
+                  for r,g,b,a in src:
+                      pixel=(norm(r,a),norm(g,a),norm(b,a),a) if rounded else ((r,g,b,a) if a else (0,0,0,0))
+                      for v in pixel:h=((h^v)*16777619)&0xffffffff;j=(j*31+v)&0xffffffff
+                  results.append(s36(h)+'.'+s36(j))
+              return list(dict.fromkeys(results))
+          archive=p/'CDB-Archive.zip'; z=zipfile.ZipFile(archive)
+          catalog=dict(json.loads((p/'catalog.js').read_text().removeprefix('const catalog=').strip().rstrip(';')))
+          bases={n.split('/')[1][:-4]:rgba(z.read(n)) for n in z.namelist() if n.startswith('stickers/') and n.endswith('.png') and not n.split('/')[1][:-4].isdigit()}
+          partial={k:[(i%54,i//54,v) for i,v in enumerate(im.getdata()) if 0<v[3]<255] for k,im in bases.items()}
+          fixed={}; sheets={}
+          flat={'Grassy Knoll','Picnic Day','Ocean Mist','Stone Grey','Sunset'}
+          for sf in sorted(p.glob('sheet*.json')):
+              d=json.loads(sf.read_text()); changed=False
+              for sid,row in d.items():
+                  t=catalog[int(sid)]; skin=t.get('Skin','').lower()
+                  if t.get('Legendary') or skin not in bases:continue
+                  # The only targeted location has a source black alpha-6 pixel.
+                  if bases[skin].getpixel((27,16))!=(0,0,0,6):continue
+                  old=base64.b64decode(row[0]); orig=base64.b64decode(row[1])
+                  a=rgba(old); o=rgba(orig); before=a.copy()
+                  actual=o.getpixel((27,16)); bg=o.getpixel((0,0))
+                  if a.getpixel((27,16))!=actual or actual[3]!=255:continue
+                  if t.get('Background') in flat:candidates=[bg]
+                  else:
+                      candidates=[o.getpixel(q) for q in [(27,15),(28,16),(28,17),(26,15)] if a.getpixel(q)[3]==0]
+                  # Match the independently observed double-opacity black composite exactly.
+                  if not any(blend((0,0,0,12),c)==actual for c in candidates):continue
+                  a.putpixel((27,16),(0,0,0,12))
+                  assert sum(a.getpixel((x,y))!=before.getpixel((x,y)) for x in range(54) for y in range(54))==1
+                  assert rgba(z.read(f'stickers/{sid}.png')).tobytes()==before.tobytes(),sid
+                  assert rgba(z.read(f'originals/{sid}.png')).tobytes()==o.tobytes(),sid
+                  new=png(a);row[0]=b64(new);fixed[int(sid)]=(old,new,hashes(a));changed=True
+              if changed:sheets[sf]=json.dumps(d,separators=(',',':'))
+          assert len(fixed)>=24 and 1940 in fixed
+          assert rgba(fixed[1940][1]).getpixel((27,16))==(0,0,0,12)
+          print('Repaired',len(fixed),'additional head pixels:',sorted(fixed),flush=True)
+          # Preserve exact original data and unaffected records.
+          studio=p/'studio.html'; oldstudio=studio.read_text()
+          m=re.search(r'const rows\s*=\s*',oldstudio); assert m
+          rows,end=json.JSONDecoder().raw_decode(oldstudio[m.end():]); seen=set()
+          for r in rows:
+              if r[0] not in fixed:continue
+              old,new,keys=fixed[r[0]]
+              assert r[2]=='data:image/png;base64,'+b64(old),r[0]
+              r[2]='data:image/png;base64,'+b64(new)
+              r[4:]=list(dict.fromkeys(keys+r[4:]));seen.add(r[0])
+          assert seen==set(fixed)
+          newstudio=oldstudio[:m.end()]+json.dumps(rows,separators=(',',':'),ensure_ascii=True)+oldstudio[m.end()+end:]
+          # Exact digest of the inline script; never weaken the existing CSP.
+          headers=p/'_headers'
+          if headers.exists():
+              old_scripts=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',oldstudio,re.S)
+              new_scripts=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',newstudio,re.S)
+              assert len(old_scripts)==len(new_scripts)==1
+              digest=lambda s:'sha256-'+b64(hashlib.sha256(s.encode()).digest())
+              oldhash,newhash=map(digest,[old_scripts[0],new_scripts[0]])
+              h=headers.read_text();assert oldhash in h
+              headers.write_text(h.replace(oldhash,newhash))
+          else: assert '--local-test' in sys.argv
+          # ZIP changes only repaired transparent PNGs; all other entries are unchanged.
+          tmp=archive.with_suffix('.tmp')
+          with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED) as out:
+              for info in z.infolist():
+                  match=re.fullmatch(r'stickers/(\d+)\.png',info.filename)
+                  data=fixed[int(match[1])][1] if match and int(match[1]) in fixed else z.read(info.filename)
+                  out.writestr(copy.copy(info),data)
+          with zipfile.ZipFile(tmp) as newzip:
+              assert newzip.testzip() is None
+              for info in z.infolist():
+                  match=re.fullmatch(r'stickers/(\d+)\.png',info.filename)
+                  if not match or int(match[1]) not in fixed:assert newzip.read(info.filename)==z.read(info.filename)
+          z.close();tmp.replace(archive)
+          for sf,s in sheets.items():sf.write_text(s)
+          studio.write_text(newstudio)
+          # Rebuild legacy thumbnail cache from the repaired canonical sheets.
+          feature=p/'featured.json'
+          if feature.exists():
+              thumbs=json.loads(feature.read_text())
+              for sid in thumbs:
+                  sf=p/f'sheet{int(sid)//100}.json'
+                  thumbs[sid]=json.loads(sf.read_text())[sid][0]
+              feature.write_text(json.dumps(thumbs,separators=(',',':')))
+          # Eliminate duplicate image sources and sample unique IDs on every page load.
           app=p/'app.js'
-          s=app.read_bytes()
-          assert s.count(b"$('daily').onclick=()=>")==1
-          assert s.count(b"$('today2').onclick=$('daily').onclick")==1
-          assert s.count(b"$('daily').click()")==1
-          s=s.replace(b"$('today2').onclick=$('daily').onclick\n",b"").replace(b"$('daily').onclick=()=>",b"$('today2').onclick=()=>").replace(b"$('daily').click()",b"$('today2').click()")
-          assert b"$('daily')" not in s and b"alpha-repair-1" in s
-          changes[app]=s
-          css=p/'archive.css'
-          changes[css]=css.read_bytes()+b'\n/* Keep daily discovery beside Random at every screen width. */\n.tools #today2{display:inline-flex;flex-shrink:0;white-space:nowrap}\n@media(max-width:850px){.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.55fr);gap:10px}.tools .search{grid-column:1/-1;width:100%}.tools>.btn{width:100%;min-width:0;min-height:44px;padding:0 8px}.tools #today2{white-space:normal;text-align:center;line-height:1.12}}\n@media(max-width:480px){.tools{gap:7px}.tools>.btn{font-size:clamp(12px,3.5vw,14px);gap:5px;padding:0 4px}.tools>.btn svg{width:16px;height:16px}}\n'
-          for f,data in changes.items():f.write_bytes(data)
+          s=app.read_text()
+          start=s.index('const featuredIds=')
+          end=s.index(" if(id===5000)",start)
+          assert 'async function src(id,bg=0)' in s[start:end]
+          s=s[:start]+'async function src(id,bg=0){\n'+s[end:]
+          s,n=re.subn(r"fetch\('sheet'\+n\+'\.json(?:\?[^']*)?'\)", "fetch('sheet'+n+'.json?v=alpha-repair-2')",s)
+          assert n==1
+          start=s.index('function parade(){')
+          end=s.index('\nparade()',start)+len('\nparade()')
+          s=s[:start]+"""// Sample from the entire indexed collection without replacement.
+          const paradeIds=catalog.map(r=>r[0])
+          for(let i=0;i<12;i++){
+           let j=i+Math.floor(Math.random()*(paradeIds.length-i))
+           ;[paradeIds[i],paradeIds[j]]=[paradeIds[j],paradeIds[i]]
+          }
+          function parade(){
+           const count=matchMedia('(max-width:625px)').matches?6:matchMedia('(max-width:810px)').matches?8:matchMedia('(max-width:1050px)').matches?10:12
+           let el=$('parade')
+           while(el.children.length>count)el.lastElementChild.remove()
+           for(let i=el.children.length;i<count;i++){
+             let id=paradeIds[i],b=document.createElement('button')
+             b.append(pic(id));b.title='#'+id;b.onclick=()=>openId(id);el.append(b)
+           }
+          }
+          parade();window.addEventListener('resize',parade)"""+s[end:]
+          assert 'featured.json' not in s and 'featuredIds' not in s
+          app.write_text(s)
+          for f in [p/'index.html',p/'developers.html']:
+              if not f.exists():continue
+              s=f.read_text()
+              s=re.sub(r'CDB-Archive\.zip(?:\?[^"\s<>]*)?', 'CDB-Archive.zip?v=alpha-repair-2',s)
+              if f.name=='index.html':s=re.sub(r'app\.js(?:\?[^"\s<>]*)?', 'app.js?v=random-parade-1',s)
+              f.write_text(s)
+          print('Verified original assets and all unaffected ZIP records byte-for-byte; updated Studio hashes, CSP, legacy cache and randomized parade.')
           PY
           node --check CryptoDickbutts-Website/app.js
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add CryptoDickbutts-Website/index.html CryptoDickbutts-Website/about.html CryptoDickbutts-Website/studio.html CryptoDickbutts-Website/developers.html CryptoDickbutts-Website/app.js CryptoDickbutts-Website/archive.css
-          git commit -m "Move Dickbutt of the Day beside Random"
+          git add CryptoDickbutts-Website
+          git commit -m "Randomize homepage parade and restore source head pixels"
           git push origin HEAD:main
