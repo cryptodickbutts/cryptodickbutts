@@ -1,7 +1,6 @@
 const $=id=>document.getElementById(id),db=new Map(catalog),cache=new Map(),modal=$('modal'),body=$('body'),grid=$('grid')
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+({download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',search:'<circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/>',filter:'<path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>',dice:'<g transform="rotate(15 12 12)"><rect x="3" y="3" width="18" height="18" rx="3"/><path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M16 16h.01M8 16h.01"/></g>'})[k]+'</svg>'
 document.querySelectorAll('[data-i]').forEach(n=>n.outerHTML=icon(n.dataset.i))
-const colors=['#ffd692','#bde6bf','#ffc5d8','#afe0f9','#ded0ff','#ffb18d','#abe3da','#f4e48e','#ffc0ae','#cedafc','#bfe8b0','#f3c2df']
 let timer,results=[],limit=0,selected={},opened
 function notify(t){let n=$('toast');(modal.open?modal:document.body).append(n);n.hidden=false;n.textContent=t;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,2100)}
 const featuredIds=new Set([2306, 261, 4998, 4870, 1036, 270, 403, 1940, 5012, 4376, 1177, 4380, 289, 3874, 4133, 294, 167, 550, 680, 5290, 2680, 2360, 827, 1084, 573, 315, 317, 574, 4028, 1856, 3009, 2756, 3516, 831, 2113, 3448, 1737, 204, 4941, 2511, 208, 1617, 469, 216, 2905, 219, 1756, 3804, 3419, 2781, 2920, 3307, 633, 2803, 2676, 3700, 4086, 755, 1272, 3699, 1531, 893, 2558])
@@ -94,10 +93,9 @@ function search(){
 function clearAll(){selected={};$('q').value='';search()}
 function more(){
  for(let [id,t] of results.slice(limit,limit+24)){
- let card=document.createElement('div');card.className='card';card.style.setProperty('--bg',colors[limit++%colors.length])
+ let card=document.createElement('div');card.className='card';card.style.setProperty('--bg','#fff');limit++
  card.innerHTML='<button class=pic></button><div class=meta><button>#'+id+'</button><a class=small download="CryptoDickbutt-'+id+'-transparent.png" title="Download transparent PNG" aria-label="Download transparent PNG for '+id+'">'+icon('download')+'</a></div>'
- const originalArt=!!t.Legendary||['Denza','Buds'].includes(t.Background),image=pic(id,originalArt)
- if(originalArt){card.style.setProperty('--bg','#fff');image.style.transform='none'}
+ const image=pic(id,true);image.style.transform='none'
  card.firstChild.append(image);card.firstChild.onclick=card.lastChild.firstChild.onclick=()=>openId(id)
  let dl=card.querySelector('a')
  if(id===5000){dl.download='CryptoDickbutt-5000-OG.webp';dl.title='Download OG WebP';dl.setAttribute('aria-label',dl.title);card.querySelector('.meta button').textContent='#5000 OG'}
