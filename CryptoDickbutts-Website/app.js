@@ -105,8 +105,7 @@ function more(){
 }
 $('clear').onclick=clearAll;$('q').oninput=$('sort').onchange=search;$('more').onclick=more
 $('random').onclick=()=>openId(results[Math.floor(Math.random()*results.length)][0])
-$('daily').onclick=()=>openId(catalog[(Math.floor(Date.now()/86400000)*7919)%5200][0])
-$('today2').onclick=$('daily').onclick
+$('today2').onclick=()=>openId(catalog[(Math.floor(Date.now()/86400000)*7919)%5200][0])
 function openId(id){
  if(id===5000){
  history.replaceState(null,'','#5000')
@@ -138,4 +137,4 @@ function openId(id){
 $('close').onclick=()=>modal.close()
 modal.onclose=()=>{opened=null;history.replaceState(null,'',location.pathname+location.search)}
 document.onkeydown=e=>{if(e.key==='/'&&!modal.open&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}}
-search();if(location.search==='?today'){history.replaceState(null,'',location.pathname);$('daily').click()}else openId(+location.hash.slice(1));window.onhashchange=()=>{if(location.hash)openId(+location.hash.slice(1));else modal.close()}
+search();if(location.search==='?today'){history.replaceState(null,'',location.pathname);$('today2').click()}else openId(+location.hash.slice(1));window.onhashchange=()=>{if(location.hash)openId(+location.hash.slice(1));else modal.close()}

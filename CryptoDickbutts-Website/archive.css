@@ -136,3 +136,8 @@ header nav.shell > #developers {display:inline-block;white-space:nowrap}
 
 /* Header without bulk download: reclaim its mobile grid space. */
 @media(max-width:1100px){header nav.shell #logo{grid-area:1/1/2/9}header nav.shell > .links{grid-area:1/9/2/13}}
+
+/* Keep daily discovery beside Random at every screen width. */
+.tools #today2{display:inline-flex;flex-shrink:0;white-space:nowrap}
+@media(max-width:850px){.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.55fr);gap:10px}.tools .search{grid-column:1/-1;width:100%}.tools>.btn{width:100%;min-width:0;min-height:44px;padding:0 8px}.tools #today2{white-space:normal;text-align:center;line-height:1.12}}
+@media(max-width:480px){.tools{gap:7px}.tools>.btn{font-size:clamp(12px,3.5vw,14px);gap:5px;padding:0 4px}.tools>.btn svg{width:16px;height:16px}}
