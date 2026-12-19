@@ -67,7 +67,7 @@ jobs:
           index=p/'index.html';s=index.read_text();assert 'app.js?v=random-parade-1' in s
           s=replace(s,'app.js?v=random-parade-1','app.js?v=mobile-save-1')
           assert 'app.js?v=mobile-save-1' in s
-          s=replace(s,'</head>','<link rel="stylesheet" href="image-save.css?v=1"><script src="image-save.js?v=1"></script></head>');index.write_text(s)
+          s=replace(s,'</title>','</title><link rel="stylesheet" href="image-save.css?v=1"><script src="image-save.js?v=1"></script>');index.write_text(s)
           studio=p/'studio.html';old=studio.read_text();s=old
           s=replace(s,"function download(url,name){let a=document.createElement('a');a.href=url;a.download=name+'.png';a.click()}","function download(url,name){CDBSave.save(url,name+'.png')}")
           s=replace(s,"$('save').onclick=async()=>{await Promise.all(items.map(p=>pic(p.r).decode()));draw();cv.toBlob(b=>{if(!b)return alert('Image too large. Try a smaller photo.');let u=URL.createObjectURL(b);download(u,'Gooch-Island');setTimeout(()=>URL.revokeObjectURL(u),30000)})}","""if(CDBSave.mobile()){$('save').textContent='Save image';$('single').textContent='Save sticker'}
@@ -79,7 +79,7 @@ jobs:
           assert rows(old)==rows(s)
           digest=lambda x:'sha256-'+base64.b64encode(hashlib.sha256(x.encode()).digest()).decode()
           headers=p/'_headers';h=headers.read_text();h=replace(h,digest(a[0]),digest(b[0]));headers.write_text(h)
-          s=replace(s,'</head>','<link rel="stylesheet" href="image-save.css?v=1"><script src="image-save.js?v=1"></script></head>');studio.write_text(s)
+          s=replace(s,'</title>','</title><link rel="stylesheet" href="image-save.css?v=1"><script src="image-save.js?v=1"></script>');studio.write_text(s)
           Path('/tmp/cdb-studio.js').write_text(b[0])
           print('Mobile save flows installed; embedded artwork and security policy preserved.')
           PY
