@@ -27,14 +27,14 @@ jobs:
               assert hdr,name
               header=hdr.group()
               links=list(re.finditer(rb'<(a|button)\b[^>]*>.*?</\1>',header,re.S|re.I))
-              hits=[m for m in links if re.search(rb'\bid=(?:"daily"|\'daily\'|daily)(?=\s|>)',m.group().split(b'>',1)[0])]
+              hits=[m for m in links if re.search(rb'\bid=(?:"daily"|\'daily\'|daily)(?=\s|$)',m.group().split(b'>',1)[0])]
               assert len(hits)==1,(name,len(hits))
               link=hits[0]
               new=old[:hdr.start()+link.start()]+old[hdr.start()+link.end():]
               assert new.count(b'archive.css?v=nav-3')==1,name
               new=new.replace(b'archive.css?v=nav-3',b'archive.css?v=daily-search-1')
               if name=='index.html':
-                  assert re.search(rb'id=(?:"today2"|today2)\b',new),name
+                  assert re.search(rb'id=(?:"today2"|today2)(?=\s|>)',new),name
                   assert new.count(b'app.js?v=alpha-repair-1')==1
                   new=new.replace(b'app.js?v=alpha-repair-1',b'app.js?v=daily-search-1')
               scripts=lambda s:re.findall(rb'<script\b[^>]*>.*?</script>',s,re.S|re.I)
