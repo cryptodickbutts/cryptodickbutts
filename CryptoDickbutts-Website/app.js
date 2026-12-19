@@ -100,7 +100,9 @@ function more(){
  for(let [id,t] of results.slice(limit,limit+24)){
  let card=document.createElement('div');card.className='card';card.style.setProperty('--bg',colors[limit++%colors.length])
  card.innerHTML='<button class=pic></button><div class=meta><button>#'+id+'</button><a class=small download="CryptoDickbutt-'+id+'-transparent.png" title="Download transparent PNG" aria-label="Download transparent PNG for '+id+'">'+icon('download')+'</a></div>'
- card.firstChild.append(pic(id));card.firstChild.onclick=card.lastChild.firstChild.onclick=()=>openId(id)
+ const legendary=!!t.Legendary,image=pic(id,legendary)
+ if(legendary){card.style.setProperty('--bg','#fff');image.style.transform='none'}
+ card.firstChild.append(image);card.firstChild.onclick=card.lastChild.firstChild.onclick=()=>openId(id)
  let dl=card.querySelector('a')
  if(id===5000){dl.download='CryptoDickbutt-5000-OG.webp';dl.title='Download OG WebP';dl.setAttribute('aria-label',dl.title);card.querySelector('.meta button').textContent='#5000 OG'}
  src(id).then(url=>dl.href=url);grid.append(card)
