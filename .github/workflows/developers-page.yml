@@ -1,4 +1,4 @@
-name: Randomize parade and repair remaining head pixels
+name: Improve mobile image saving
 on:
   workflow_dispatch:
 permissions:
@@ -6,164 +6,88 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
         env:
           GIT_DEFAULT_HASH: sha256
-      - name: Repair confirmed pixels and randomize the parade
+      - name: Add native image sharing and named PNG downloads
         run: |
-          python -c 'import PIL' || python -m pip install Pillow
           python - <<'PY'
           from pathlib import Path
-          from PIL import Image
-          import zipfile, io, json, re, base64, hashlib, collections, sys, copy
-          p=Path(sys.argv[1]) if len(sys.argv)>1 else Path('CryptoDickbutts-Website')
-          def rgba(b): return Image.open(io.BytesIO(b)).convert('RGBA')
-          def png(im):
-              b=io.BytesIO(); im.save(b,'PNG',optimize=True); return b.getvalue()
-          def b64(b): return base64.b64encode(b).decode()
-          def blend(s,b):
-              r,g,bl,a=s
-              return tuple((v*a+w*(255-a)+127)//255 for v,w in zip((r,g,bl),b[:3]))+(255,)
-          def s36(n):
-              n=n if n<2**31 else n-2**32
-              if n<0:return '-'+s36(-n)
-              if n==0:return '0'
-              out=''
-              while n:out='0123456789abcdefghijklmnopqrstuvwxyz'[n%36]+out;n//=36
-              return out
-          def hashes(im):
-              src=list(im.getdata())
-              # Browser canvas normalizes transparent RGB and may round partial-alpha RGB.
-              norm=lambda r,a: min(255,((r*a+127)//255*255+a//2)//a) if a else 0
-              results=[]
-              for rounded in (True,False):
-                  h,j=2166136261,799
-                  for r,g,b,a in src:
-                      pixel=(norm(r,a),norm(g,a),norm(b,a),a) if rounded else ((r,g,b,a) if a else (0,0,0,0))
-                      for v in pixel:h=((h^v)*16777619)&0xffffffff;j=(j*31+v)&0xffffffff
-                  results.append(s36(h)+'.'+s36(j))
-              return list(dict.fromkeys(results))
-          archive=p/'CDB-Archive.zip'; z=zipfile.ZipFile(archive)
-          catalog=dict(json.loads((p/'catalog.js').read_text().removeprefix('const catalog=').strip().rstrip(';')))
-          bases={n.split('/')[1][:-4]:rgba(z.read(n)) for n in z.namelist() if n.startswith('stickers/') and n.endswith('.png') and not n.split('/')[1][:-4].isdigit()}
-          partial={k:[(i%54,i//54,v) for i,v in enumerate(im.getdata()) if 0<v[3]<255] for k,im in bases.items()}
-          fixed={}; sheets={}
-          flat={'Grassy Knoll','Picnic Day','Ocean Mist','Stone Grey','Sunset'}
-          for sf in sorted(p.glob('sheet*.json')):
-              d=json.loads(sf.read_text()); changed=False
-              for sid,row in d.items():
-                  t=catalog[int(sid)]; skin=t.get('Skin','').lower()
-                  if t.get('Legendary') or skin not in bases:continue
-                  # The only targeted location has a source black alpha-6 pixel.
-                  if bases[skin].getpixel((27,16))!=(0,0,0,6):continue
-                  old=base64.b64decode(row[0]); orig=base64.b64decode(row[1])
-                  a=rgba(old); o=rgba(orig); before=a.copy()
-                  actual=o.getpixel((27,16)); bg=o.getpixel((0,0))
-                  if a.getpixel((27,16))!=actual or actual[3]!=255:continue
-                  if t.get('Background') in flat:candidates=[bg]
-                  else:
-                      candidates=[o.getpixel(q) for q in [(27,15),(28,16),(28,17),(26,15)] if a.getpixel(q)[3]==0]
-                  # Match the independently observed double-opacity black composite exactly.
-                  if not any(blend((0,0,0,12),c)==actual for c in candidates):continue
-                  a.putpixel((27,16),(0,0,0,12))
-                  assert sum(a.getpixel((x,y))!=before.getpixel((x,y)) for x in range(54) for y in range(54))==1
-                  assert rgba(z.read(f'stickers/{sid}.png')).tobytes()==before.tobytes(),sid
-                  assert rgba(z.read(f'originals/{sid}.png')).tobytes()==o.tobytes(),sid
-                  new=png(a);row[0]=b64(new);fixed[int(sid)]=(old,new,hashes(a));changed=True
-              if changed:sheets[sf]=json.dumps(d,separators=(',',':'))
-          assert len(fixed)>=24 and 1940 in fixed
-          assert rgba(fixed[1940][1]).getpixel((27,16))==(0,0,0,12)
-          print('Repaired',len(fixed),'additional head pixels:',sorted(fixed),flush=True)
-          # Preserve exact original data and unaffected records.
-          studio=p/'studio.html'; oldstudio=studio.read_text()
-          m=re.search(r'const rows\s*=\s*',oldstudio); assert m
-          rows,end=json.JSONDecoder().raw_decode(oldstudio[m.end():]); seen=set()
-          for r in rows:
-              if r[0] not in fixed:continue
-              old,new,keys=fixed[r[0]]
-              assert r[2]=='data:image/png;base64,'+b64(old),r[0]
-              r[2]='data:image/png;base64,'+b64(new)
-              r[4:]=list(dict.fromkeys(keys+r[4:]));seen.add(r[0])
-          assert seen==set(fixed)
-          newstudio=oldstudio[:m.end()]+json.dumps(rows,separators=(',',':'),ensure_ascii=True)+oldstudio[m.end()+end:]
-          # Exact digest of the inline script; never weaken the existing CSP.
-          headers=p/'_headers'
-          if headers.exists():
-              old_scripts=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',oldstudio,re.S)
-              new_scripts=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',newstudio,re.S)
-              assert len(old_scripts)==len(new_scripts)==1
-              digest=lambda s:'sha256-'+b64(hashlib.sha256(s.encode()).digest())
-              oldhash,newhash=map(digest,[old_scripts[0],new_scripts[0]])
-              h=headers.read_text();assert oldhash in h
-              headers.write_text(h.replace(oldhash,newhash))
-          else: assert '--local-test' in sys.argv
-          # ZIP changes only repaired transparent PNGs; all other entries are unchanged.
-          tmp=archive.with_suffix('.tmp')
-          with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED) as out:
-              for info in z.infolist():
-                  match=re.fullmatch(r'stickers/(\d+)\.png',info.filename)
-                  data=fixed[int(match[1])][1] if match and int(match[1]) in fixed else z.read(info.filename)
-                  out.writestr(copy.copy(info),data)
-          with zipfile.ZipFile(tmp) as newzip:
-              assert newzip.testzip() is None
-              for info in z.infolist():
-                  match=re.fullmatch(r'stickers/(\d+)\.png',info.filename)
-                  if not match or int(match[1]) not in fixed:assert newzip.read(info.filename)==z.read(info.filename)
-          z.close();tmp.replace(archive)
-          for sf,s in sheets.items():sf.write_text(s)
-          studio.write_text(newstudio)
-          # Rebuild legacy thumbnail cache from the repaired canonical sheets.
-          feature=p/'featured.json'
-          if feature.exists():
-              thumbs=json.loads(feature.read_text())
-              for sid in thumbs:
-                  sf=p/f'sheet{int(sid)//100}.json'
-                  thumbs[sid]=json.loads(sf.read_text())[sid][0]
-              feature.write_text(json.dumps(thumbs,separators=(',',':')))
-          # Eliminate duplicate image sources and sample unique IDs on every page load.
-          app=p/'app.js'
-          s=app.read_text()
-          start=s.index('const featuredIds=')
-          end=s.index(" if(id===5000)",start)
-          assert 'async function src(id,bg=0)' in s[start:end]
-          s=s[:start]+'async function src(id,bg=0){\n'+s[end:]
-          s,n=re.subn(r"fetch\('sheet'\+n\+'\.json(?:\?[^']*)?'\)", "fetch('sheet'+n+'.json?v=alpha-repair-2')",s)
-          assert n==1
-          start=s.index('function parade(){')
-          end=s.index('\nparade()',start)+len('\nparade()')
-          s=s[:start]+"""// Sample from the entire indexed collection without replacement.
-          const paradeIds=catalog.map(r=>r[0])
-          for(let i=0;i<12;i++){
-           let j=i+Math.floor(Math.random()*(paradeIds.length-i))
-           ;[paradeIds[i],paradeIds[j]]=[paradeIds[j],paradeIds[i]]
-          }
-          function parade(){
-           const count=matchMedia('(max-width:625px)').matches?6:matchMedia('(max-width:810px)').matches?8:matchMedia('(max-width:1050px)').matches?10:12
-           let el=$('parade')
-           while(el.children.length>count)el.lastElementChild.remove()
-           for(let i=el.children.length;i<count;i++){
-             let id=paradeIds[i],b=document.createElement('button')
-             b.append(pic(id));b.title='#'+id;b.onclick=()=>openId(id);el.append(b)
-           }
-          }
-          parade();window.addEventListener('resize',parade)"""+s[end:]
-          assert 'featured.json' not in s and 'featuredIds' not in s
+          import re, hashlib, base64, json
+          p=Path('CryptoDickbutts-Website')
+          helper=r'''const CDBSave=(()=>{
+            const mobile=()=>/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/i.test(navigator.platform))||matchMedia('(pointer: coarse)').matches;
+            function file(data,name){
+              const comma=data.indexOf(','),header=data.slice(0,comma),mime=header.slice(5).split(';')[0];
+              if(!data.startsWith('data:')||comma<0)throw Error('Invalid image');
+              const raw=data.slice(comma+1),bytes=header.includes(';base64')?Uint8Array.from(atob(raw),c=>c.charCodeAt(0)):new TextEncoder().encode(decodeURIComponent(raw));
+              return new File([bytes],name,{type:mime});
+            }
+            function download(f){
+              const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+            }
+            function preview(f,data){
+              const box=document.createElement('dialog');box.className='cdb-save-preview';box.setAttribute('aria-label','Save image');
+              const title=document.createElement('h2');title.textContent='Save image';
+              const note=document.createElement('p');note.textContent='Press and hold the image, then choose Save to Photos or Save Image. If unavailable, try opening this site in Safari or Chrome.';
+              const img=new Image();img.src=data;img.alt=f.name;
+              const save=document.createElement('button');save.type='button';save.className='btn gold';save.textContent='Download PNG file';save.onclick=()=>download(f);
+              const close=document.createElement('button');close.type='button';close.className='btn';close.textContent='Done';close.onclick=()=>box.close();
+              box.append(title,note,img,save,close);document.body.append(box);box.addEventListener('close',()=>box.remove(),{once:true});box.showModal();
+            }
+            function save(data,name,preferShare=mobile()){
+              const f=file(data,name);
+              if(!preferShare||f.type!=='image/png')return download(f);
+              let supported=false;try{supported=!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[f]})}catch{}
+              if(supported){
+                try{navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')preview(f,data)});return}catch{}
+              }
+              preview(f,data);
+            }
+            return {mobile,save};
+          })();'''
+          css=''' .cdb-save-preview{box-sizing:border-box;width:min(92vw,440px);max-height:88vh;overflow:auto;background:#faf9f1;color:#18181b;border:2px solid #18181b;border-radius:14px;padding:18px;text-align:left;box-shadow:4px 4px 0 #18181b}.cdb-save-preview::backdrop{background:#171722a0}.cdb-save-preview h2{margin:0 0 10px}.cdb-save-preview p{font:14px/1.45 system-ui,sans-serif;margin:0 0 12px}.cdb-save-preview img{display:block;width:auto;max-width:100%;max-height:45vh;min-width:80px;margin:12px auto;image-rendering:pixelated;-webkit-touch-callout:default;user-select:auto;object-fit:contain;background:repeating-conic-gradient(#ddd 0% 25%,#fff 0% 50%) 0 0/20px 20px}.cdb-save-preview button{display:block;width:100%;margin:10px 0 0;min-height:44px}'''
+          (p/'image-save.js').write_text(helper)
+          (p/'image-save.css').write_text(css)
+          def replace(s,old,new):
+              assert s.count(old)==1,old[:100]
+              return s.replace(old,new)
+          app=p/'app.js';s=app.read_text()
+          s=replace(s,"function save(s,name){let a=document.createElement('a');a.href=s;a.download=name;document.body.append(a);a.click();a.remove()}","function save(s,name){CDBSave.save(s,name,false)}")
+          s=replace(s,"src(id).then(url=>dl.href=url);grid.append(card)","src(id).then(url=>dl.href=url);if(id!==5000&&CDBSave.mobile()){dl.title='Save image';dl.setAttribute('aria-label','Save image for '+id);dl.onclick=e=>{e.preventDefault();openId(id)}}grid.append(card)")
+          s=replace(s,"$('dl').onclick=()=>download(id,bg(),$('size').value)","""const updateSaveLabel=()=>{$('dl').innerHTML=icon('download')+(CDBSave.mobile()&&$('size').value!=='svg'?' Save image':' Download')};$('size').onchange=updateSaveLabel;updateSaveLabel();
+           $('dl').onclick=()=>{let size=$('size').value;if(size==='svg')return download(id,bg(),size);let i=$('preview').firstChild;if(!i?.complete||!i.naturalWidth)return notify('Image is loading. Try again.');let name='CryptoDickbutt-'+id+(bg()?'-original':'-transparent')+(size==='54'?'':'-'+size)+'.png';try{let data=i.src;if(size!=='54'){let c=document.createElement('canvas');c.width=c.height=+size;let g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,0,0,+size,+size);data=c.toDataURL('image/png')}CDBSave.save(data,name)}catch{notify('Could not save image. Try again.')}}""")
+          s=s.replace('Clipboard unavailable. Use Download.','Clipboard unavailable. Use Save image or Download.')
+          assert 'random-parade-1' not in s
           app.write_text(s)
-          for f in [p/'index.html',p/'developers.html']:
-              if not f.exists():continue
-              s=f.read_text()
-              s=re.sub(r'CDB-Archive\.zip(?:\?[^"\s<>]*)?', 'CDB-Archive.zip?v=alpha-repair-2',s)
-              if f.name=='index.html':s=re.sub(r'app\.js(?:\?[^"\s<>]*)?', 'app.js?v=random-parade-1',s)
-              f.write_text(s)
-          print('Verified original assets and all unaffected ZIP records byte-for-byte; updated Studio hashes, CSP, legacy cache and randomized parade.')
+          index=p/'index.html';s=index.read_text();assert 'app.js?v=random-parade-1' in s
+          s=replace(s,'app.js?v=random-parade-1','app.js?v=mobile-save-1')
+          assert 'app.js?v=mobile-save-1' in s
+          s=replace(s,'</head>','<link rel="stylesheet" href="image-save.css?v=1"><script src="image-save.js?v=1"></script></head>');index.write_text(s)
+          studio=p/'studio.html';old=studio.read_text();s=old
+          s=replace(s,"function download(url,name){let a=document.createElement('a');a.href=url;a.download=name+'.png';a.click()}","function download(url,name){CDBSave.save(url,name+'.png')}")
+          s=replace(s,"$('save').onclick=async()=>{await Promise.all(items.map(p=>pic(p.r).decode()));draw();cv.toBlob(b=>{if(!b)return alert('Image too large. Try a smaller photo.');let u=URL.createObjectURL(b);download(u,'Gooch-Island');setTimeout(()=>URL.revokeObjectURL(u),30000)})}","""if(CDBSave.mobile()){$('save').textContent='Save image';$('single').textContent='Save sticker'}
+          $('save').onclick=()=>{if(items.some(p=>!pic(p.r).complete||!pic(p.r).naturalWidth))return alert('Image is loading. Try again.');try{draw();let data=cv.toDataURL('image/png');if(data==='data:,')throw Error('too large');download(data,'Gooch-Island')}catch{alert('Could not save image. Try a smaller photo.')}}""")
+          # Preserve all embedded art; only replace the inline script digest.
+          def scripts(x):return re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',x,re.S)
+          a,b=scripts(old),scripts(s);assert len(a)==len(b)==1
+          rows=lambda x:json.JSONDecoder().raw_decode(x[re.search(r'const rows\s*=\s*',x).end():])[0]
+          assert rows(old)==rows(s)
+          digest=lambda x:'sha256-'+base64.b64encode(hashlib.sha256(x.encode()).digest()).decode()
+          headers=p/'_headers';h=headers.read_text();h=replace(h,digest(a[0]),digest(b[0]));headers.write_text(h)
+          s=replace(s,'</head>','<link rel="stylesheet" href="image-save.css?v=1"><script src="image-save.js?v=1"></script></head>');studio.write_text(s)
+          Path('/tmp/cdb-studio.js').write_text(b[0])
+          print('Mobile save flows installed; embedded artwork and security policy preserved.')
           PY
           node --check CryptoDickbutts-Website/app.js
+          node --check CryptoDickbutts-Website/image-save.js
+          node --check /tmp/cdb-studio.js
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add CryptoDickbutts-Website
-          git commit -m "Randomize homepage parade and restore source head pixels"
+          git commit -m "Improve mobile image saving with native share sheet"
           git push origin HEAD:main
