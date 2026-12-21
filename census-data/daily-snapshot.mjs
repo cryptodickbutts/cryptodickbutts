@@ -156,14 +156,7 @@ async function main(){
    if(!Array.isArray(list))throw Error('Unexpected OG metadata batch format');
    rows.push(...list);
   }
-  const special=rows.find(r=>String(r?.name??r?.raw?.metadata?.name??'')==='CryptoDickbutt #114');
-  if(special) console.log('OG 114 metadata: '+JSON.stringify({tokenId:special.tokenId,owners:special.owners,mint:special.mint,collection:special.collection?.slug}));
-  try{allow=validateOGMetadata(rows)}catch(e){
-   const describe=r=>({id:String(r?.tokenId??'').slice(-35),name:String(r?.name??r?.raw?.metadata?.name??r?.title??'').slice(0,120),slug:String(r?.collection?.slug??r?.contract?.openSeaMetadata?.collectionSlug??'').slice(0,120),contract:String(r?.contract?.address??'').slice(0,42),type:r?.tokenType,keys:Object.keys(r??{}),collection:r?.collection?Object.keys(r.collection):[]});
-   const matches=rows.filter(r=>/dick.?butt/i.test(String(r?.name??r?.raw?.metadata?.name??r?.title??'')));
-   console.log('OG DIAGNOSTIC: '+JSON.stringify({rows:rows.length,named:matches.length,samples:(matches.length?matches:rows).slice(0,12).map(describe)}));
-   throw e;
-  }
+  allow=validateOGMetadata(rows);
  }
  validateOGAllowlist(allow);
  const passportMeta=await client.nft('getContractMetadata',{contractAddress:PASSPORT});
@@ -174,15 +167,30 @@ async function main(){
  const passports=parseOwners(await ownerPages(PASSPORT));
  const passportSupply=Number(pm.totalSupply);
  if(!Number.isSafeInteger(passportSupply)||passportSupply<=0||passportSupply>6900||passports.size!==passportSupply)throw Error('Passport census does not reconcile to contract supply');
- const ogs=[];
- for(const group of bound([...allow].sort((a,b)=>Number(b.label===114)-Number(a.label===114)),5)){
+ // Independently reconcile all OGs against Shared Storefront's public totalSupply(id).
+ // Its balanceOf may include virtual, unminted creator balances, so only minted
+ // one-copy tokens with a verified current owner count as citizenship.
+ const ogSupply=new Map();
+ for(const group of bound(allow,40)){
+  const supply=await client.rpcBatch(group.map(o=>['eth_call',[{to:OG,data:'0xbd85b039'+BigInt(o.id).toString(16).padStart(64,'0')},'latest']]));
+  for(let i=0;i<group.length;i++){
+   if(!/^0x[0-9a-f]{64}$/i.test(supply[i]))throw Error('Invalid OG onchain supply response for #'+group[i].label);
+   const actual=BigInt(supply[i]); if(actual!==0n&&actual!==1n)throw Error('Unexpected OG edition supply for #'+group[i].label);
+   ogSupply.set(group[i].id,actual);
+  }
+ }
+ const ogs=[],unownedOGs=[];
+ for(const group of bound(allow,5)){
   const got=await Promise.all(group.map(async token=>{
    const owners=await client.pages(k=>client.nft('getOwnersForNFT',{contractAddress:OG,tokenId:token.id,...(k?{pageKey:k}:{})}),'owners',3);
-   // OG token IDs encode an edition size of one; any other count is a review gate.
-   if(owners.length!==1||!isAddress(owners[0])) { console.log('OG ownership diagnostic: '+JSON.stringify({label:token.label,id:token.id,owners}));throw Error('OG ownership needs review for #'+token.label); }
+   const supply=ogSupply.get(token.id);
+   if(supply===0n&&owners.length===0){unownedOGs.push(token.label);return null;}
+   if(supply!==1n||owners.length!==1||!isAddress(owners[0]))throw Error('OG supply/ownership needs review for #'+token.label+' (supply '+supply+', owners '+owners.length+')');
    return {...token,owner:address(owners[0])};
-  }));ogs.push(...got);
+  }));ogs.push(...got.filter(Boolean));
  }
+ if(ogs.length+unownedOGs.length!==allow.length)throw Error('OG supply failed to reconcile');
+ console.log(JSON.stringify({verifiedOGIdentities:allow.length,mintedOGs:ogs.length,zeroSupplyOGs:unownedOGs.sort((a,b)=>a-b)}));
  // Independently confirm the reported ERC1155 balance for every OG.
  for(const group of bound(ogs,40)){
   const balances=await client.rpcBatch(group.map(o=>['eth_call',[{to:OG,data:'0x00fdd58e'+o.owner.slice(2).padStart(64,'0')+BigInt(o.id).toString(16).padStart(64,'0')},'latest']]));
@@ -201,7 +209,8 @@ async function main(){
  }
  const snap=snapshotFrom({asOf,standard,ogs,passports,standardLast,ogLast,history});
  if(historyError)snap.coverage.history=false;
- snap.coverage.notes='Wallet-level holdings verified; unknown tenure and sale-based honors are omitted. Rank movement becomes available after a verified 30-day snapshot.';
+ snap.coverage.ogIdentities=allow.length; snap.coverage.ogUnownedLabels=unownedOGs;
+ snap.coverage.notes='Wallet-level holdings verified. OGs with zero on-chain supply do not count as citizens. Unknown tenure and sale-based honors are omitted. Rank movement becomes available after a verified 30-day snapshot.';
  // Never overwrite the live data before all three ownership sets reconcile.
  await atomicJSON(allowFile,allow);
  await atomicJSON(path.join(state,'rank-history.json'),recordHistory(history,date,snap.wallets));
