@@ -127,7 +127,7 @@ export function alchemyClient(key,fetcher=fetch,maxRequests=650){
   const data=await call(base+'/v2/'+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(calls.map(([method,params],i)=>({jsonrpc:'2.0',id:i+1,method,params})))});
   if(!Array.isArray(data)||data.length!==calls.length)throw Error('Invalid RPC batch response');
   const byId=new Map(data.map(x=>[x.id,x]));
-  return calls.map((_,i)=>{const x=byId.get(i+1);if(!x||x.error||x.result==null)throw Error('RPC batch failed');return x.result});
+  return Promise.all(calls.map(async ([method,params],i)=>{const x=byId.get(i+1);if(!x||x.error||x.result==null){try{return await rpc(method,params)}catch{throw Error('Alchemy RPC '+method+' failed for batch item '+i+' (code '+String(x?.error?.code??'unknown')+')');}}return x.result}));
  };
  const pages=async (load,field,limit=200)=>{const all=[],seen=new Set();let pageKey;for(let p=0;p<limit;p++){const r=await load(pageKey);if(!Array.isArray(r[field]))throw Error('Unexpected paginated response: '+field);all.push(...r[field]);pageKey=r.pageKey;if(!pageKey)return all;if(seen.has(pageKey))throw Error('Repeated page key');seen.add(pageKey);}throw Error('Alchemy pagination limit exceeded')};
  return {nft,batch,rpc,rpcBatch,pages,count:()=>count};
@@ -192,8 +192,12 @@ async function main(){
  if(ogs.length+unownedOGs.length!==allow.length)throw Error('OG supply failed to reconcile');
  console.log(JSON.stringify({verifiedOGIdentities:allow.length,mintedOGs:ogs.length,zeroSupplyOGs:unownedOGs.sort((a,b)=>a-b)}));
  // Independently confirm the reported ERC1155 balance for every OG.
- for(const group of bound(ogs,40)){
-  const balances=await client.rpcBatch(group.map(o=>['eth_call',[{to:OG,data:'0x00fdd58e'+o.owner.slice(2).padStart(64,'0')+BigInt(o.id).toString(16).padStart(64,'0')},'latest']]));
+ // Zero address cannot be queried as an ERC1155 holder and never receives citizenship.
+ const zeroOwners=ogs.filter(o=>o.owner===ZERO); if(zeroOwners.length)console.log('OGs indexed to burn address: '+zeroOwners.map(o=>o.label).join(','));
+ for(const group of bound(ogs.filter(o=>o.owner!==ZERO),40)){
+  const calls=group.map(o=>['eth_call',[{to:OG,data:'0x00fdd58e'+o.owner.slice(2).padStart(64,'0')+BigInt(o.id).toString(16).padStart(64,'0')},'latest']]);
+  let balances;
+  try{balances=await client.rpcBatch(calls)}catch(e){throw Error('OG balance RPC failed for labels '+group.map(o=>o.label).join(',')+': '+e.message);}
   for(let i=0;i<balances.length;i++)if(BigInt(balances[i])!==1n)throw Error('OG ERC1155 balance mismatch for #'+group[i].label);
  }
  const history=await json(path.join(state,'rank-history.json'),{});
