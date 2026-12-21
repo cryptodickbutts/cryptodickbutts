@@ -105,32 +105,73 @@ export function applyOGHistory(rows,owner,needed){
  }
  return result;
 }
-export function alchemyClient(key,fetcher=fetch,maxRequests=650){
+// One global request queue for REST and JSON-RPC: no burst fan-out.
+export function alchemyClient(key,fetcher=fetch,maxRequests=650,{gapMs=1100,sleep=ms=>new Promise(r=>setTimeout(r,ms)),jitter=()=>Math.random()*500}={}){
  if(!key)throw Error('ALCHEMY_API_KEY not configured as a server-side secret');
- let count=0;
- const call=async (url,opts={})=>{
-  for(let attempts=0;attempts<3;attempts++){
-   if(++count>maxRequests)throw Error('Daily Alchemy request budget exceeded; last good snapshot preserved.');
-   let res;
-   try{res=await fetcher(url,{...opts,signal:AbortSignal.timeout(45000)});}catch{if(attempts===2)throw Error('Alchemy network request failed');await new Promise(r=>setTimeout(r,750*2**attempts));continue;}
-   if(res.ok){try{return await res.json()}catch{throw Error('Alchemy response was not JSON')}}
-   if(res.status!==429&&res.status<500)throw Error('Alchemy HTTP '+res.status+'; no publication');
-   if(attempts===2)throw Error('Alchemy rate limit or server error');
-   await new Promise(r=>setTimeout(r,750*2**attempts));
-  }
+ let count=0, queue=Promise.resolve();
+ const limited=e=>e&&(Number(e.code)===429||Number(e.code)===-32005||/rate.limit|too many requests|throughput|compute units exceeded/i.test(String(e.message??'')));
+ const call=(url,opts={},weight=1)=>{
+  const work=async()=>{
+   for(let attempts=0;attempts<6;attempts++){
+    if(count+weight>maxRequests)throw Error('Daily Alchemy request budget exceeded; last good snapshot preserved.');
+    count+=weight;
+    let res,data,reason='network error',retryAfter=0;
+    try{res=await fetcher(url,{...opts,signal:AbortSignal.timeout(45000)});}catch{}
+    if(res){
+     if(res.ok){
+      try{data=await res.json()}catch{throw Error('Alchemy response was not JSON')}
+      // A batch can contain HTTP-200, JSON-RPC 429 responses; retry only failed entries below.
+      if(Array.isArray(data)||!limited(data?.error))return data;
+      reason='JSON-RPC rate limit';
+     }else{
+      if(res.status!==429&&res.status<500)throw Error('Alchemy HTTP '+res.status+'; no publication');
+      reason='HTTP '+res.status;
+     }
+     const header=res.headers?.get('Retry-After');
+     if(header){const seconds=Number(header);retryAfter=Number.isFinite(seconds)?seconds*1000:Math.max(0,Date.parse(header)-Date.now())||0;}
+    }
+    if(attempts===5)throw Error('Alchemy '+reason+' after retries; last good snapshot preserved');
+    await sleep(Math.max(retryAfter,Math.min(60000,2500*2**attempts)+jitter()));
+   }
+  };
+  const run=queue.then(work);
+  queue=run.catch(()=>{}).then(()=>sleep(gapMs));
+  return run;
  };
  const base='https://eth-mainnet.g.alchemy.com';
  const nft=(method,params={})=>call(base+'/nft/v3/'+encodeURIComponent(key)+'/'+method+'?'+new URLSearchParams(params));
  const batch=(method,body)=>call(base+'/nft/v3/'+encodeURIComponent(key)+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- const rpc=async (method,params)=>{const data=await call(base+'/v2/'+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});if(data.error||data.result==null)throw Error('Alchemy RPC '+method+' failed');return data.result};
+ const rpc=async (method,params)=>{const data=await call(base+'/v2/'+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});if(data.error||data.result==null)throw Error('Alchemy RPC '+method+' failed (code '+String(data.error?.code??'unknown')+')');return data.result};
+ // Small batches reduce elapsed time, without creating unbounded fallback concurrency.
  const rpcBatch=async (calls)=>{
-  const data=await call(base+'/v2/'+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(calls.map(([method,params],i)=>({jsonrpc:'2.0',id:i+1,method,params})))});
-  if(!Array.isArray(data)||data.length!==calls.length)throw Error('Invalid RPC batch response');
-  const byId=new Map(data.map(x=>[x.id,x]));
-  return Promise.all(calls.map(async ([method,params],i)=>{const x=byId.get(i+1);if(!x||x.error||x.result==null){try{return await rpc(method,params)}catch{throw Error('Alchemy RPC '+method+' failed for batch item '+i+' (code '+String(x?.error?.code??'unknown')+')');}}return x.result}));
+  const result=[];
+  for(const group of bound(calls,4)){
+   const data=await call(base+'/v2/'+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(group.map(([method,params],i)=>({jsonrpc:'2.0',id:i+1,method,params})))},group.length);
+   if(!Array.isArray(data)||data.length!==group.length)throw Error('Invalid RPC batch response');
+   const byId=new Map(data.map(x=>[x.id,x]));
+   for(let i=0;i<group.length;i++){
+    const x=byId.get(i+1);
+    if(x&&!x.error&&x.result!=null){result.push(x.result);continue;}
+    if(x?.error&&!limited(x.error))throw Error('Alchemy RPC '+group[i][0]+' batch error (code '+String(x.error.code??'unknown')+')');
+    await sleep(3000+jitter());
+    result.push(await rpc(...group[i]));
+   }
+  }
+  return result;
  };
  const pages=async (load,field,limit=200)=>{const all=[],seen=new Set();let pageKey;for(let p=0;p<limit;p++){const r=await load(pageKey);if(!Array.isArray(r[field]))throw Error('Unexpected paginated response: '+field);all.push(...r[field]);pageKey=r.pageKey;if(!pageKey)return all;if(seen.has(pageKey))throw Error('Repeated page key');seen.add(pageKey);}throw Error('Alchemy pagination limit exceeded')};
  return {nft,batch,rpc,rpcBatch,pages,count:()=>count};
+}
+const word=n=>BigInt(n).toString(16).padStart(64,'0');
+export function encodeOGBalanceBatch(group){
+ if(!group.length||group.some(o=>!citizen(o.owner)&&o.owner!==DEAD))throw Error('Invalid OG balance batch');
+ return '0x4e1273f4'+word(64)+word(64+32*(group.length+1))+word(group.length)+group.map(o=>o.owner.slice(2).padStart(64,'0')).join('')+word(group.length)+group.map(o=>word(o.id)).join('');
+}
+export function decodeOGBalanceBatch(data,n){
+ if(typeof data!=='string'||!/^0x[0-9a-f]+$/i.test(data)||data.length!==2+64*(2+n))throw Error('Invalid ERC1155 balanceOfBatch response length');
+ const values=data.slice(2).match(/.{64}/g).map(v=>BigInt('0x'+v));
+ if(values[0]!==32n||values[1]!==BigInt(n))throw Error('Invalid ERC1155 balanceOfBatch response structure');
+ return values.slice(2);
 }
 async function atomicJSON(file,value){await fs.mkdir(path.dirname(file),{recursive:true});const tmp=file+'.tmp';await fs.writeFile(tmp,JSON.stringify(value));await fs.rename(tmp,file);}
 async function json(file,fallback){try{return JSON.parse(await fs.readFile(file,'utf8'))}catch(e){if(e.code==='ENOENT')return fallback;throw e}}
@@ -194,12 +235,15 @@ async function main(){
  // Independently confirm the reported ERC1155 balance for every OG.
  // Zero address cannot be queried as an ERC1155 holder and never receives citizenship.
  const zeroOwners=ogs.filter(o=>o.owner===ZERO); if(zeroOwners.length)console.log('OGs indexed to burn address: '+zeroOwners.map(o=>o.label).join(','));
+ // ERC1155 balanceOfBatch verifies 40 balances in one eth_call. ABI encoding
+ // is two dynamic arrays of equal length, not a JSON-RPC batch.
  for(const group of bound(ogs.filter(o=>o.owner!==ZERO),40)){
-  const calls=group.map(o=>['eth_call',[{to:OG,data:'0x00fdd58e'+o.owner.slice(2).padStart(64,'0')+BigInt(o.id).toString(16).padStart(64,'0')},'latest']]);
-  let balances;
-  try{balances=await client.rpcBatch(calls)}catch(e){throw Error('OG balance RPC failed for labels '+group.map(o=>o.label).join(',')+': '+e.message);}
-  for(let i=0;i<balances.length;i++)if(BigInt(balances[i])!==1n)throw Error('OG ERC1155 balance mismatch for #'+group[i].label);
+  const data=encodeOGBalanceBatch(group);
+  const raw=await client.rpc('eth_call',[{to:OG,data},'latest']);
+  const balances=decodeOGBalanceBatch(raw,group.length);
+  for(let i=0;i<balances.length;i++)if(balances[i]!==1n)throw Error('OG ERC1155 balance mismatch for #'+group[i].label);
  }
+ console.log('All nonzero OG owner balances independently verified.');
  const history=await json(path.join(state,'rank-history.json'),{});
  // Holding history is optional: if a request fails, do not invent tenure or award loyalty.
  let standardLast=new Map(),ogLast=new Map(),historyError=false;
