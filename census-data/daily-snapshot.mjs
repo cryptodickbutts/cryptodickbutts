@@ -146,6 +146,8 @@ async function main(){
  const expected=new Set(catalog.map(([n])=>String(n)));
  if(expected.size!==5200)throw Error('Catalog is not the 5,200-token standard collection');
  const asOf=new Date().toISOString(), date=asOf.slice(0,10);
+ const balance=BigInt(await client.rpc('eth_getBalance',['0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045','latest']));
+ console.log('Alchemy live connection verified; vitalik.eth balance: '+(balance/10n**18n)+'.'+String(balance%10n**18n).padStart(18,'0')+' ETH');
  const allowFile=path.join(state,'og-allowlist.json');
  let allow=await json(allowFile,null);
  if(!allow){
@@ -156,7 +158,12 @@ async function main(){
    if(!Array.isArray(list))throw Error('Unexpected OG metadata batch format');
    rows.push(...list);
   }
-  allow=validateOGMetadata(rows);
+  try{allow=validateOGMetadata(rows)}catch(e){
+   const describe=r=>({id:String(r?.tokenId??'').slice(-35),name:String(r?.name??r?.raw?.metadata?.name??r?.title??'').slice(0,120),slug:String(r?.collection?.slug??r?.contract?.openSeaMetadata?.collectionSlug??'').slice(0,120),contract:String(r?.contract?.address??'').slice(0,42),type:r?.tokenType,keys:Object.keys(r??{}),collection:r?.collection?Object.keys(r.collection):[]});
+   const matches=rows.filter(r=>/dick.?butt/i.test(String(r?.name??r?.raw?.metadata?.name??r?.title??'')));
+   console.log('OG DIAGNOSTIC: '+JSON.stringify({rows:rows.length,named:matches.length,samples:(matches.length?matches:rows).slice(0,12).map(describe)}));
+   throw e;
+  }
  }
  validateOGAllowlist(allow);
  const passportMeta=await client.nft('getContractMetadata',{contractAddress:PASSPORT});
