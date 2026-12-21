@@ -6,6 +6,10 @@ on:
         description: 'Commit the verified snapshot to the site'
         type: boolean
         default: false
+      ens_only:
+        description: 'Refresh ENS names only (reuse last verified ownership snapshot)'
+        type: boolean
+        default: false
   schedule:
     - cron: '17 9 * * *'
 concurrency:
@@ -34,6 +38,7 @@ jobs:
           CENSUS_CATALOG: CryptoDickbutts-Website/catalog.js
           CENSUS_SNAPSHOT: CryptoDickbutts-Website/census/snapshot.json
           CENSUS_STATE: census-data/state
+          CENSUS_ENS_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.ens_only == true }}
         run: node census-data/daily-snapshot.mjs
       - name: Preserve verification artifact
         uses: actions/upload-artifact@v4
