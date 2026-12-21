@@ -1,0 +1,54 @@
+name: Gooch Island Census
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Commit the verified snapshot to the site'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 9 * * *'
+concurrency:
+  group: gooch-island-census
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || vars.CENSUS_ENABLE_DAILY == 'true'
+    # Avoid running privileged jobs in untrusted pull requests.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch and validate real Ethereum ownership
+        env:
+          ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }}
+          CENSUS_CATALOG: CryptoDickbutts-Website/catalog.js
+          CENSUS_SNAPSHOT: CryptoDickbutts-Website/census/snapshot.json
+          CENSUS_STATE: census-data/state
+        run: node census-data/daily-snapshot.mjs
+      - name: Preserve verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-census-snapshot
+          path: |
+            CryptoDickbutts-Website/census/snapshot.json
+            census-data/state/og-allowlist.json
+            census-data/state/rank-history.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Publish only verified snapshots
+        if: (github.event_name == 'workflow_dispatch' && inputs.publish == true) || (github.event_name == 'schedule' && vars.CENSUS_ENABLE_DAILY == 'true')
+        run: |
+          git config user.name 'Gooch Island Census'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- CryptoDickbutts-Website/census/snapshot.json census-data/state/og-allowlist.json census-data/state/rank-history.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Update verified Gooch Island Census'
+          git push origin HEAD:main
