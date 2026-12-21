@@ -24,7 +24,7 @@ export function validateOGMetadata(rows){
   const label=match?Number(match[1]):null;
   // Names alone cannot establish a collection on a shared contract.
   // Require a known creator-encoded ID, exact token label, and collection slug.
-  if(!expectedOGNames.has(label)||String(row.collection?.slug??'').toLowerCase()!=='cryptodickbutts')continue;
+  if(!expectedOGNames.has(label)||String(row.collection?.slug??'').toLowerCase()!=='untitled-collection-252906009')continue;
   if(found.has(label)&&found.get(label).id!==tokenId)throw Error('Duplicate OG display ID: '+label);
   found.set(label,{id:tokenId,label});
  }
@@ -146,8 +146,6 @@ async function main(){
  const expected=new Set(catalog.map(([n])=>String(n)));
  if(expected.size!==5200)throw Error('Catalog is not the 5,200-token standard collection');
  const asOf=new Date().toISOString(), date=asOf.slice(0,10);
- const balance=BigInt(await client.rpc('eth_getBalance',['0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045','latest']));
- console.log('Alchemy live connection verified; vitalik.eth balance: '+(balance/10n**18n)+'.'+String(balance%10n**18n).padStart(18,'0')+' ETH');
  const allowFile=path.join(state,'og-allowlist.json');
  let allow=await json(allowFile,null);
  if(!allow){
