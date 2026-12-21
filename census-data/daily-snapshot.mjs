@@ -173,6 +173,93 @@ export function decodeOGBalanceBatch(data,n){
  if(values[0]!==32n||values[1]!==BigInt(n))throw Error('Invalid ERC1155 balanceOfBatch response structure');
  return values.slice(2);
 }
+// ENS primary name enrichment. The Universal Resolver verifies the reverse name
+// against its forward Ethereum address. Multicall3 groups 32 read-only calls.
+const ENS_RESOLVER='0xeeeeeeee14d718c2b47d9923deab1335e144eeee';
+const MULTICALL3='0xca11bde05977b3631167028862be2a173976ca11';
+const ENS_CANARY='0xd8da6bf26964af9d7eed9e03e53415d37aa96045';
+const ensBytes=hex=>word(hex.length/2)+hex.padEnd(Math.ceil(hex.length/64)*64,'0');
+export function encodeENSBatch(wallets){
+ if(!wallets.length||wallets.length>32||wallets.some(a=>!isAddress(a)))throw Error('Invalid ENS batch');
+ const tuples=wallets.map(a=>{
+  // reverse(bytes,uint256) with Ethereum coin type 60.
+  const data='5d78a217'+word(64)+word(60)+ensBytes(address(a).slice(2));
+  return ENS_RESOLVER.slice(2).padStart(64,'0')+word(1)+word(96)+ensBytes(data);
+ });
+ let offset=32*tuples.length;
+ const offsets=tuples.map(t=>{const x=word(offset);offset+=t.length/2;return x}).join('');
+ return '0x82ad56cb'+word(32)+word(tuples.length)+offsets+tuples.join('');
+}
+function readABI(hex,at){
+ if(!Number.isSafeInteger(at)||at<0||at%32!==0||at*2+64>hex.length)throw Error('Invalid ENS ABI offset');
+ const value=BigInt('0x'+hex.slice(at*2,at*2+64));
+ if(value>BigInt(Number.MAX_SAFE_INTEGER))throw Error('ENS ABI integer too large');
+ return Number(value);
+}
+function readBytes(hex,at,max=65536){
+ const length=readABI(hex,at);
+ if(length>max||(at+32+length)*2>hex.length)throw Error('Invalid ENS ABI bytes');
+ return hex.slice((at+32)*2,(at+32+length)*2);
+}
+function decodePrimary(hex){
+ try{
+  if(hex.length<192||readABI(hex,0)!==96)return null;
+  const str=readBytes(hex,96,255);
+  const name=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.from(str,'hex'));
+  // Fail closed for malformed or invisible control characters. Valid onchain
+  // Unicode names remain usable; all name displays are escaped by the UI.
+  if(!name||name!==name.trim()||!name.includes('.')||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>]/u.test(name))return null;
+  return name;
+ }catch{return null;}
+}
+export function decodeENSBatch(result,n){
+ if(typeof result!=='string'||!/^0x(?:[0-9a-f]{2})+$/i.test(result)||result.length>2000000)throw Error('Invalid ENS multicall response');
+ const hex=result.slice(2),array=readABI(hex,0);
+ if(array!==32||readABI(hex,array)!==n)throw Error('Unexpected ENS multicall count');
+ const head=array+32, output=[];
+ for(let i=0;i<n;i++){
+  const off=readABI(hex,head+i*32),at=head+off;
+  if(off<32*n)throw Error('Invalid ENS tuple offset');
+  const ok=readABI(hex,at),dataOffset=readABI(hex,at+32);
+  if((ok!==0&&ok!==1)||dataOffset!==64)throw Error('Unexpected ENS tuple');
+  const data=readBytes(hex,at+dataOffset);
+  output.push(ok?decodePrimary(data):null);
+ }
+ return output;
+}
+export async function enrichENS(client,snapshot,{strict=false}={}){
+ const wallets=snapshot.wallets;
+ if(!Array.isArray(wallets)||!wallets.length||wallets.some(w=>!isAddress(w.address))||new Set(wallets.map(w=>address(w.address))).size!==wallets.length)throw Error('Invalid wallets for ENS lookup');
+ const lookup=async addrs=>decodeENSBatch(await client.rpc('eth_call',[{to:MULTICALL3,data:encodeENSBatch(addrs)},'latest']),addrs.length);
+ const names=new Map();
+ let checked=0,batchErrors=0;
+ try{
+  const [known]=await lookup([ENS_CANARY]);
+  if(known?.toLowerCase()!=='vitalik.eth')throw Error('ENS canary did not resolve to vitalik.eth');
+  console.log('ENS Universal Resolver canary verified.');
+  // The initial snapshot contains ~2,567 wallets, or ~81 batched requests.
+  // The existing client budget still applies and lookup failures never block ownership.
+  for(const group of bound(wallets,32)){
+   if(client.count()>=645){batchErrors++;break}
+   try{
+    const resolved=await lookup(group.map(w=>w.address));
+    resolved.forEach((name,i)=>{if(name)names.set(address(group[i].address),name)});
+    checked+=group.length;
+   }catch{batchErrors++;if(batchErrors>=3)break;}
+  }
+ }catch(e){batchErrors++;console.warn('ENS lookup unavailable: '+e.message)}
+ const complete=checked===wallets.length&&batchErrors===0;
+ // A requested names-only backfill can only publish after checking every wallet.
+ if(strict&&(!complete||names.size===0))throw Error('ENS backfill did not fully verify; existing snapshot preserved');
+ for(const w of wallets){
+  const fresh=names.get(address(w.address));
+  if(fresh)w.name=fresh;else delete w.name;
+ }
+ snapshot.coverage.ens={checked,total:wallets.length,named:names.size,complete,asOf:new Date().toISOString()};
+ console.log(JSON.stringify({ensChecked:checked,ensTotal:wallets.length,ensNamed:names.size,ensComplete:complete,ensBatchErrors:batchErrors,alchemyRequests:client.count()}));
+ return snapshot;
+}
+
 async function atomicJSON(file,value){await fs.mkdir(path.dirname(file),{recursive:true});const tmp=file+'.tmp';await fs.writeFile(tmp,JSON.stringify(value));await fs.rename(tmp,file);}
 async function json(file,fallback){try{return JSON.parse(await fs.readFile(file,'utf8'))}catch(e){if(e.code==='ENOENT')return fallback;throw e}}
 async function main(){
@@ -183,6 +270,13 @@ async function main(){
  const catalogFile=process.env.CENSUS_CATALOG??path.join(root,'dist/catalog.js');
  const out=process.env.CENSUS_SNAPSHOT??path.join(root,'dist/snapshot.json');
  const state=process.env.CENSUS_STATE??path.join(root,'scripts/census-state');
+ if(process.env.CENSUS_ENS_ONLY==='true'){
+  const snap=await json(out,null);
+  if(!snap||snap.mode!=='live'||!snap.coverage?.standard||!snap.coverage?.og||!snap.coverage?.passport)throw Error('No verified live snapshot to enrich');
+  await enrichENS(client,snap,{strict:true});
+  await atomicJSON(out,snap);
+  return;
+ }
  const raw=await fs.readFile(catalogFile,'utf8'), catalog=JSON.parse(raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1));
  const expected=new Set(catalog.map(([n])=>String(n)));
  if(expected.size!==5200)throw Error('Catalog is not the 5,200-token standard collection');
@@ -259,6 +353,7 @@ async function main(){
  if(historyError)snap.coverage.history=false;
  snap.coverage.ogIdentities=allow.length; snap.coverage.ogUnownedLabels=unownedOGs;
  snap.coverage.notes='Wallet-level holdings verified. OGs with zero on-chain supply do not count as citizens. Unknown tenure and sale-based honors are omitted. Rank movement becomes available after a verified 30-day snapshot.';
+ await enrichENS(client,snap);
  // Never overwrite the live data before all three ownership sets reconcile.
  await atomicJSON(allowFile,allow);
  await atomicJSON(path.join(state,'rank-history.json'),recordHistory(history,date,snap.wallets));
