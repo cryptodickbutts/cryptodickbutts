@@ -168,5 +168,30 @@ function openId(id){
 }
 $('close').onclick=()=>modal.close()
 modal.onclose=()=>{opened=null;history.replaceState(null,'',location.pathname+location.search)}
-document.onkeydown=e=>{if(e.key==='/'&&!modal.open&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}}
+// Only a deliberate click on the backdrop dismisses the dialog. Scrolling or
+// dragging from inside the dialog to outside must not close it.
+function outsideModal(e){
+ if(e.target!==modal)return false
+ const r=modal.getBoundingClientRect()
+ return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom
+}
+let backdropPress=false
+modal.addEventListener('pointerdown',e=>{backdropPress=outsideModal(e)})
+modal.addEventListener('pointercancel',()=>{backdropPress=false})
+modal.addEventListener('click',e=>{
+ const dismiss=backdropPress&&outsideModal(e)
+ backdropPress=false
+ if(modal.open&&dismiss)modal.close()
+})
+document.onkeydown=e=>{
+ if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+ if(modal.open&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+  // Native select controls, inputs and editable content retain their own key behavior.
+  if(e.target instanceof Element&&e.target.closest('input,select,textarea,[contenteditable]:not([contenteditable="false"])'))return
+  const button=$(e.key==='ArrowLeft'?'prev':'next')
+  if(button){e.preventDefault();button.click()}
+  return
+ }
+ if(e.key==='/'&&!modal.open&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}
+}
 search();if(location.search==='?today'){history.replaceState(null,'',location.pathname);$('today2').click()}else openId(+location.hash.slice(1));window.onhashchange=()=>{if(location.hash)openId(+location.hash.slice(1));else modal.close()}
