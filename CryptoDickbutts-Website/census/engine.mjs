@@ -1,4 +1,4 @@
-export const TIERS=[[1,'Citizen'],[2,'Resistance Member'],[5,'Gooch Ranger'],[10,'Liberator'],[25,'Rear Admiral'],[50,'Cummander in Chief'],[69,'The Chosen One'],[70,'High Chancellor'],[100,'Butt Baron'],[200,'Grand Poobah'],[300,'The Promised One']];
+export const TIERS=[[1,'Citizen'],[2,'Resistance Member'],[5,'Gooch Ranger'],[10,'Liberator'],[20,'Butt Brigadier'],[30,'Major Gooch'],[40,'Rear Admiral'],[50,'Supreme Cummander'],[60,'General Assimo'],[69,'The Chosen One'],[70,'High Chancellor'],[100,'Butt Baron'],[200,'Grand Poobah'],[300,'The Promised One'],[420,'His Highest Highness']];
 export const titleFor=n=>n>0?TIERS.filter(([min])=>n>=min).at(-1)[1]:'Passport holder';
 export const days=(start,now)=>start?Math.max(0,Math.floor((new Date(now)-new Date(start))/86400000)):null;
 export function createCensus(catalog,definitions,snapshot){
