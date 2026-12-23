@@ -2,6 +2,39 @@ const $=id=>document.getElementById(id),db=new Map(catalog),cache=new Map(),moda
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+({download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',search:'<circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/>',filter:'<path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>',dice:'<g transform="rotate(15 12 12)"><rect x="3" y="3" width="18" height="18" rx="3"/><path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M16 16h.01M8 16h.01"/></g>'})[k]+'</svg>'
 document.querySelectorAll('[data-i]').forEach(n=>n.outerHTML=icon(n.dataset.i))
 let timer,results=[],limit=0,selected={},opened
+// Reuse the published Census snapshot; no visitor-triggered Alchemy calls.
+const ownerIndex=new Map(),ownerQuery=new Map()
+let ownershipAsOf=null,ownershipReady=false,ownershipFailed=false
+const ownerDate=value=>{const d=new Date(value);return value&&!isNaN(d)?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):null}
+const ownership=Promise.all([fetch('/census/snapshot.json').then(r=>{if(!r.ok)throw Error('Census unavailable');return r.json()}),import('/census/engine.mjs')]).then(([snapshot,engine])=>{
+ if(snapshot.mode!=='live'||!snapshot.coverage?.standard||!Array.isArray(snapshot.wallets))throw Error('No verified snapshot')
+ ownershipAsOf=snapshot.asOf
+ for(const w of snapshot.wallets){
+  if(!/^0x[0-9a-f]{40}$/i.test(w.address))continue
+  const ids=new Set((w.standard||[]).map(o=>Number(typeof o==='object'?o.id:o)).filter(id=>db.has(id)))
+  const count=ids.size+(w.ogs?.length||0),name=typeof w.name==='string'?w.name:''
+  const owner={address:w.address,name,count,title:engine.titleFor(count)}
+  for(const token of w.standard||[]){const id=Number(typeof token==='object'?token.id:token);if(!ids.has(id))continue
+   ownerIndex.set(id,{...owner,since:typeof token==='object'?token.since:null});ownerQuery.set(id,[w.address,name].join(' ').toLowerCase())}
+  for(const og of w.ogs||[])if(Number(og.label)===5000){ownerIndex.set(5000,{...owner,since:og.since});ownerQuery.set(5000,[w.address,name].join(' ').toLowerCase())}
+ }
+ ownershipReady=true
+ if($('q').value.trim())search()
+ if(opened!=null)renderOwner(opened)
+}).catch(()=>{ownershipFailed=true;if(opened!=null)renderOwner(opened,true)})
+function renderOwner(id,failed=false){
+ const el=$('owner');if(!el||opened!==id)return
+ el.replaceChildren()
+ const label=document.createElement('div');label.className='owner-label';label.textContent='OWNED BY';el.append(label)
+ const owner=ownerIndex.get(id)
+ if(!ownershipReady||!owner){const unavailable=document.createElement('p');unavailable.textContent=!ownershipReady&&!failed&&!ownershipFailed?'Loading ownership…':'Owner unavailable';el.append(unavailable);return}
+ const link=document.createElement('a');link.className='owner-profile';link.href='/census/#wallet/'+owner.address
+ const who=document.createElement('strong');who.textContent=owner.name||owner.address.slice(0,6)+'…'+owner.address.slice(-4);who.title=owner.address
+ const view=document.createElement('span');view.textContent='View Census profile ↗';link.append(who,view);el.append(link)
+ const details=document.createElement('div');details.className='owner-details';const since=ownerDate(owner.since)
+ details.textContent=[owner.title,since?'Held since '+since:'Hold date unavailable',owner.count.toLocaleString()+' Dickbutt'+(owner.count===1?'':'s')].join(' · ');el.append(details)
+ const stamp=$('owner-stamp');if(stamp)stamp.textContent='Ownership snapshot · '+new Date(ownershipAsOf).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York',timeZoneName:'short'})
+}
 function notify(t){let n=$('toast');(modal.open?modal:document.body).append(n);n.hidden=false;n.textContent=t;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,2100)}
 async function src(id,bg=0){
  if(id===5000)return 'og5000.webp'
@@ -80,7 +113,7 @@ for(let k of [countCategory,'Skin','Hat','Eyes','Body','Hand','Shoes','Mouth','N
 $('filter').onclick=()=>{$('filters').hidden=!$('filters').hidden;$('filter').setAttribute('aria-expanded',!$('filters').hidden)}
 function search(){
  let terms=$('q').value.trim().toLowerCase().split(/\s+/),sort=$('sort').value
- results=catalog.filter(([id,t])=>Object.entries(selected).every(([k,v])=>(k===countCategory?countKey(t):t[k])===v)&&terms.every(q=>!q||(/^#?\d+$/.test(q)?id===Number(q.replace('#','')):Object.entries(t).flat().join(' ').toLowerCase().includes(q))))
+ results=catalog.filter(([id,t])=>Object.entries(selected).every(([k,v])=>(k===countCategory?countKey(t):t[k])===v)&&terms.every(q=>!q||(/^#?\d+$/.test(q)?id===Number(q.replace('#','')):(Object.entries(t).flat().join(' ').toLowerCase().includes(q)||(ownerQuery.get(id)||'').includes(q)))))
  if(/^#?5000$/.test($('q').value.trim())&&!Object.keys(selected).length)results=[[5000,{}]]
  if(sort==='desc')results.reverse()
  if(sort==='traits'||sort==='fewest')results.sort((a,b)=>{
@@ -111,14 +144,14 @@ $('random').onclick=()=>openId(results[Math.floor(Math.random()*results.length)]
 $('today2').onclick=()=>openId(catalog[(Math.floor(Date.now()/86400000)*7919)%5200][0])
 function openId(id){
  if(id===5000){
- history.replaceState(null,'','#5000')
- body.innerHTML='<h2>#5000 · CryptoDickbutts OG</h2><img class=ogart src="og5000.webp" alt="CryptoDickbutt #5000"><p>Accounted for. The original collection already had a #5000, so the next contract skipped that number. This OG is archived separately from the 5,200.</p><div class=oglinks><a class="btn gold" download="CryptoDickbutt-5000-OG.webp" href="og5000.webp">Download WebP</a><a class=btn href="https://opensea.io/item/ethereum/0x495f947276749ce646f68ac8c248420045cb7b5e/49272215164227341957529616276745060366364320606730995167344709402123468537857" target=_blank rel=noopener>View on OpenSea</a><a class=btn href="https://etherscan.io/address/0x42069abfe407c60cf4ae4112bedead391dba1cdb#code" target=_blank rel=noopener>Contract</a></div>'
- if(!modal.open)modal.showModal();modal.scrollTop=0;return
+ opened=id;history.replaceState(null,'','#5000')
+ body.innerHTML='<h2>#5000 · CryptoDickbutts OG</h2><img class=ogart src="og5000.webp" alt="CryptoDickbutt #5000"><p>Accounted for. The original collection already had a #5000, so the next contract skipped that number. This OG is archived separately from the 5,200.</p><div id=owner class=owner-card></div><div class=oglinks><a class="btn gold" download="CryptoDickbutt-5000-OG.webp" href="og5000.webp">Download WebP</a><a class=btn href="https://opensea.io/item/ethereum/0x495f947276749ce646f68ac8c248420045cb7b5e/49272215164227341957529616276745060366364320606730995167344709402123468537857" target=_blank rel=noopener>View on OpenSea</a><a class=btn href="https://etherscan.io/address/0x42069abfe407c60cf4ae4112bedead391dba1cdb#code" target=_blank rel=noopener>Contract</a></div>'
+ renderOwner(id);if(!modal.open)modal.showModal();modal.scrollTop=0;return
  }
  if(!db.has(id))return
  opened=id;history.replaceState(null,'','#'+id)
  let t=db.get(id),context=results.some(r=>r[0]===id)&&results.length>1?results:catalog,index=context.findIndex(r=>r[0]===id)
- body.innerHTML='<div class=detail><div><div class=preview id=preview></div><div class="row between"><button id=prev>Previous</button><button id=next>Next</button></div><select class=full id=background aria-label="Background"><option value=0>Transparent</option><option value=1>Original background</option></select><select class=full aria-label="Download size" id=size><option value=54>PNG · 54 × 54</option><option value=540>PNG · 540 × 540</option><option value=1080>PNG · 1080 × 1080</option><option value=2160>PNG · 2160 × 2160</option><option value=svg>SVG · vector</option></select><button class="btn gold full" id=dl>'+icon('download')+' Download</button><button class="btn full" id=copy>Copy image</button></div><div><h2>#'+id+'</h2><p>'+(t.Skin||'Legendary')+'</p><div id=traits class=traits></div><div class=row><button class=btn id=link>Copy link</button><button class=btn id=twin>Find twin</button></div><div class=row><a href="studio.html?id='+id+'">Studio</a> · <a href="https://opensea.io/item/ethereum/0x42069abfe407c60cf4ae4112bedead391dba1cdb/'+id+'" target=_blank rel=noopener>OpenSea</a></div></div></div>'
+ body.innerHTML='<div class=detail><div><div class=preview id=preview></div><div class="row between"><button id=prev>Previous</button><button id=next>Next</button></div><select class=full id=background aria-label="Background"><option value=0>Transparent</option><option value=1>Original background</option></select><select class=full aria-label="Download size" id=size><option value=54>PNG · 54 × 54</option><option value=540>PNG · 540 × 540</option><option value=1080>PNG · 1080 × 1080</option><option value=2160>PNG · 2160 × 2160</option><option value=svg>SVG · vector</option></select><button class="btn gold full" id=dl>'+icon('download')+' Download</button><button class="btn full" id=copy>Copy image</button></div><div><h2>#'+id+'</h2><p>'+(t.Skin||'Legendary')+'</p><div id=owner class=owner-card aria-live=polite></div><div class=detail-label>TRAITS</div><div id=traits class=traits></div><div class=detail-actions><div class=detail-label>ACTIONS</div><div class=action-grid><a class=btn href="studio.html?id='+id+'">Open in Studio</a><a class=btn href="https://opensea.io/item/ethereum/0x42069abfe407c60cf4ae4112bedead391dba1cdb/'+id+'" target=_blank rel=noopener>OpenSea ↗</a><button class="btn action-copy" id=link>Copy link</button></div></div><small id=owner-stamp></small></div></div>'
  for(let [k,v] of Object.entries(t)){
  let b=document.createElement('button');b.innerHTML='<small>'+k+' · '+(counts[k][v]/52).toFixed(2)+'%</small>'+v
  b.onclick=()=>{modal.close();$('q').value='';selected={[k]:v};search();$('q').scrollIntoView({block:'center'})};$('traits').append(b)
@@ -130,12 +163,7 @@ function openId(id){
  $('copy').onclick=async()=>{try{let i=$('preview').firstChild;await i.decode();let c=document.createElement('canvas');c.width=c.height=1080;let g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,0,0,1080,1080);await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>c.toBlob(r))})]);notify('Copied at 1080 × 1080')}catch{notify('Clipboard unavailable. Use Save image or Download.')}}
  $('prev').onclick=()=>openId(context[(index+context.length-1)%context.length][0]);$('next').onclick=()=>openId(context[(index+1)%context.length][0])
  $('link').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notify('Link copied')}catch{prompt('Copy this link',location.href)}}
- $('twin').onclick=()=>{let best=-Infinity,pick
- for(let [n,u] of catalog)if(n!==id){
- let score=0;for(let k of new Set([...Object.keys(t),...Object.keys(u)]))score+=t[k]===u[k]?(k==='Skin'?4:k==='Background'?.25:2):-.45
- if(t.Legendary&&u.Legendary)score+=10
- if(score>best){best=score;pick=n}}
- openId(pick)}
+ renderOwner(id)
  if(!modal.open)modal.showModal();modal.scrollTop=0
 }
 $('close').onclick=()=>modal.close()
