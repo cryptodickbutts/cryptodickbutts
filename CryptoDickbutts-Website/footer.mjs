@@ -31,6 +31,35 @@ const islandMath=String.raw`
 `;
 console.info(islandMath);
 // Gooch Island's most important mathematical discovery.
+// Hidden calculator codes. The numeric result is never changed by an Easter egg.
+const calculatorEggs=Object.freeze({
+ '69':{kind:'nice',message:'Nice.'},
+ '420':{kind:'smoke',message:'Blaze it.'},
+ '1337':{kind:'hacker',message:'Elite hacker mode.'},
+ '666':{kind:'king',message:'Evil King Gremplin!'},
+ '777':{kind:'jackpot',message:'JACKPOT!'},
+ '8008135':{kind:'boobies',message:'BOOBIES'},
+ '9001':{kind:'power',message:"IT'S OVER 9000!"},
+ '42':{kind:'answer',message:'The answer to everything.'}
+});
+// Tiny original pixel icons, independent of the collection artwork.
+const calculatorSprites={
+ nice:['...r...r...','..rrr.rrr..','..rrrrrrr..','...rrrrr...','....rrr....','.....r.....'],
+ smoke:['....ww.....','...wwwg....','....gg.....','......ww...','.....wwwg..','......gg...','...ww......','..wwwg.....','...gg......'],
+ hacker:['kkkkkkkkkkk','kgggggggggk','kg.ww....gk','kg...w...gk','kg..w....gk','kg...www.gk','kgggggggggk','kkkkkkkkkkk'],
+ king:['..y...y...y','..yy.yy.yyy','..yyyyyyyyy','..kkkkkkkk.','.koooooook.','koooooooook','kokkkkkoook','kokyykkoook','koooooooook','.kookkkook.','..kkkkkkk..'],
+ jackpot:['....y......','....y...y..','..yyyyy.y..','...yyy.yyy.','...y.y..y..','...........','..y.....y..','yyyyy..yyy.','..y.....y..'],
+ boobies:['...........','..rrrrrrr..','.rwwrrrwwr.','rwwwwrwwwwr','rwwwwrwwwwr','.rwwrrrwwr.','..rrrrrrr..'],
+ power:['.......yy..','......yy...','.....yy....','....yyyyy..','......yy...','.....yy....','....yy.....','...yy......'],
+ answer:['..w.....w..','.....y.....','....yyy....','.w.yyyyy.w.','....yyy....','.....y.....','..w.....w..']
+};
+const calculatorColors={r:'#ef6579',w:'#fff9e6',g:'#809a6a',k:'#19191b',y:'#e4ae38',o:'#8b9258'};
+function drawCalculatorEgg(canvas,kind){
+ const g=canvas.getContext('2d');if(!g)return;g.clearRect(0,0,16,16);
+ const rows=calculatorSprites[kind];if(!rows)return;
+ const y=Math.floor((16-rows.length)/2),x=Math.floor((16-rows[0].length)/2);
+ rows.forEach((row,j)=>[...row].forEach((p,i)=>{if(calculatorColors[p]){g.fillStyle=calculatorColors[p];g.fillRect(x+i,y+j,1,1)}}));
+}
 function calculatorState(){
  let value='0',held=null,operator=null,replace=true,unit='D',error=false;
  const reset=()=>{value='0';held=null;operator=null;replace=true;error=false};
@@ -48,7 +77,7 @@ function calculatorState(){
    if(key==='='){if(!replace)apply();else if(held!==null&&operator)apply();return}
    if(['+','−','×','÷'].includes(key)){if(held!==null&&!replace)apply();if(error)return;held=Number(value);operator=key;replace=true}
   },
-  view(){return {value,unit,other:unit==='D'?'B':'D',status:error?"Even Gooch Island can't divide by zero.":Number(value)===69?'Nice.':operator?format(held)+' '+operator:'1D = 1B'}}
+  view(){const egg=!error&&!operator&&Object.hasOwn(calculatorEggs,value)?calculatorEggs[value]:null;return {value,unit,other:unit==='D'?'B':'D',egg:egg?.kind??'',status:error?"Even Gooch Island can't divide by zero.":operator?format(held)+' '+operator:egg?.message??'1D = 1B'}}
  };
 }
 function attachCalculator(trigger){
@@ -67,6 +96,21 @@ function attachCalculator(trigger){
    #gooch-calculator button:focus-visible,.site-footer .footer-math:focus-visible{outline:3px solid #168eea;outline-offset:2px}
    #gooch-calculator .gc-close{font-size:21px;height:35px;width:35px;padding:0;box-shadow:none;border-radius:50%}
    #gooch-calculator .gc-screen{background:#cde2b7;border:2px solid #19191b;border-radius:7px;padding:12px 13px;margin:0 0 10px;text-align:right;min-height:104px;display:flex;flex-direction:column;justify-content:center}
+   #gooch-calculator .gc-screen{position:relative;overflow:hidden}
+   #gooch-calculator .gc-egg{display:none;position:absolute;left:9px;bottom:9px;width:40px;height:40px;image-rendering:pixelated;pointer-events:none}
+   #gooch-calculator .gc-screen[data-egg]:not([data-egg=""]) .gc-egg{display:block}
+   #gooch-calculator .gc-screen[data-egg]:not([data-egg=""]) .gc-value,#gooch-calculator .gc-screen[data-egg]:not([data-egg=""]) .gc-equivalent{padding-left:38px}
+   #gooch-calculator .gc-screen[data-egg="smoke"] .gc-egg{animation:gc-smoke 1.9s steps(8) 2}
+   #gooch-calculator .gc-screen[data-egg="king"]{background:#e5b5a9}
+   #gooch-calculator .gc-screen[data-egg="king"] .gc-egg{animation:gc-rise .5s steps(5) both}
+   #gooch-calculator .gc-screen[data-egg="hacker"]{background:#b9d6a1;color:#143e23}
+   #gooch-calculator .gc-screen[data-egg="jackpot"] .gc-egg,#gooch-calculator .gc-screen[data-egg="power"] .gc-egg{animation:gc-bounce .36s steps(3) 5 alternate}
+   #gooch-calculator .gc-screen[data-egg="jackpot"]{background:#fff0ad}
+   #gooch-calculator .gc-screen[data-egg="boobies"] .gc-status{font-weight:900}
+   @keyframes gc-smoke{0%{transform:translateY(13px);opacity:.2}40%{opacity:1}100%{transform:translateY(-18px);opacity:.15}}
+   @keyframes gc-rise{from{transform:translateY(40px)}to{transform:translateY(0)}}
+   @keyframes gc-bounce{from{transform:translateY(1px)}to{transform:translateY(-9px)}}
+   @media(prefers-reduced-motion:reduce){#gooch-calculator .gc-egg{animation:none!important}}
    #gooch-calculator .gc-status{font:12px ui-monospace,monospace;min-height:18px;text-align:left}
    #gooch-calculator .gc-value{font:clamp(24px,7.8vw,36px) J,monospace;line-height:1.15;overflow-wrap:anywhere}
    #gooch-calculator .gc-equivalent{font:15px ui-monospace,monospace}
@@ -79,9 +123,11 @@ function attachCalculator(trigger){
    `;
    document.head.append(css);
    dialog=document.createElement('dialog');dialog.id='gooch-calculator';dialog.setAttribute('aria-labelledby','gc-title');
-   dialog.innerHTML='<div class="gc-top"><h2 id="gc-title">Goochulator</h2><button class="gc-close" type="button" aria-label="Close calculator">×</button></div><div class="gc-screen" tabindex="0" aria-live="polite" aria-atomic="true"><div class="gc-status"></div><div class="gc-value"></div><div class="gc-equivalent"></div></div><button type="button" class="gc-swap" data-key="swap" aria-label="Swap dick and butt units">D ↔ B</button><div class="gc-keys"></div><div class="gc-foot">1D = 1B</div>';
+   dialog.innerHTML='<div class="gc-top"><h2 id="gc-title">Goochulator</h2><button class="gc-close" type="button" aria-label="Close calculator">×</button></div><div class="gc-screen" tabindex="0" aria-live="polite" aria-atomic="true"><div class="gc-status"></div><div class="gc-value"></div><div class="gc-equivalent"></div><canvas class="gc-egg" width="16" height="16" aria-hidden="true"></canvas></div><button type="button" class="gc-swap" data-key="swap" aria-label="Swap dick and butt units">D ↔ B</button><div class="gc-keys"></div><div class="gc-foot">1D = 1B</div>';
    const keys=dialog.querySelector('.gc-keys'),state=calculatorState();
-   const paint=()=>{const v=state.view();dialog.querySelector('.gc-status').textContent=v.status;dialog.querySelector('.gc-value').textContent=v.value==='ERR'?'ERR':v.value+' '+v.unit;dialog.querySelector('.gc-equivalent').textContent=v.value==='ERR'?'': '= '+v.value+' '+v.other};
+   let lastEgg='';
+   const screen=dialog.querySelector('.gc-screen'),icon=dialog.querySelector('.gc-egg');
+   const paint=()=>{const v=state.view();if(v.egg!==lastEgg){lastEgg=v.egg;screen.dataset.egg=v.egg;drawCalculatorEgg(icon,v.egg)}dialog.querySelector('.gc-status').textContent=v.status;dialog.querySelector('.gc-value').textContent=v.value==='ERR'?'ERR':v.value+' '+v.unit;dialog.querySelector('.gc-equivalent').textContent=v.value==='ERR'?'': '= '+v.value+' '+v.other};
    const press=k=>{state.press(k);paint()};
    for(const k of ['AC','±','⌫','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','=']){
     const b=document.createElement('button');b.type='button';b.textContent=k;b.dataset.key=k;if(['÷','×','−','+'].includes(k))b.className='gc-operator';if(k==='=')b.className='gc-equals';if(k==='0')b.className='gc-zero';if(k==='AC')b.setAttribute('aria-label','Clear');if(k==='⌫')b.setAttribute('aria-label','Backspace');keys.append(b)
