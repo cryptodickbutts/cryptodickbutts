@@ -273,9 +273,10 @@ async function portrait(theme,id,getSprite){
   const d=t.getImageData(0,0,54,54).data;let l=54,top=54,rr=-1,b=-1;
   for(let y=0;y<54;y++)for(let x=0;x<54;x++)if(d[(y*54+x)*4+3]){l=Math.min(l,x);rr=Math.max(rr,x);top=Math.min(top,y);b=Math.max(b,y)}
   if(rr<l||b<top)throw Error('Empty sprite');
-  const w=rr-l+1,h=b-top+1,scale=Math.max(1,Math.min(2,Math.floor((feet-4)/h),Math.floor(125/w)));
+  // Every source pixel occupies exactly one scene pixel. Traits never affect scale.
+  // Use the original 54px frame for horizontal alignment and ground the lowest opaque pixel.
   g.imageSmoothingEnabled=false;
-  g.drawImage(im,l,top,w,h,Math.round(cx-w*scale/2),feet-h*scale,w*scale,h*scale);
+  g.drawImage(im,Math.round(cx-27),feet-b-1);
   return {c,success:true};
  }catch{return {c,success:false}}
 }
