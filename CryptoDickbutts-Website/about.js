@@ -15,3 +15,5 @@ fetch('featured.json').then(r=>r.json()).then(data=>{
   $('portraits').append(a)
  }
 })
+
+;import("/footer.mjs?v=1").catch(()=>{});
