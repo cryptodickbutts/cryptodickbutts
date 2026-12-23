@@ -1,4 +1,4 @@
-import {createCensus,TIERS} from './engine.mjs';
+import {createCensus,TIERS} from './engine.mjs?v=citizen-titles-1';
 const $=s=>document.querySelector(s), content=$('#content'),fmt=n=>Number(n).toLocaleString(),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=path=>fetch(path).then(r=>{if(!r.ok)throw Error('Unavailable');return r.json()});
 const [definitions,snapshot]=await Promise.all([get('/census/honors.json'),get('/census/snapshot.json')]).catch(()=>{document.querySelector('#status').textContent='The Census is temporarily unavailable. Please check back after the next verified update.';throw Error('Census data unavailable')});
@@ -108,6 +108,22 @@ function titles(){
  content.innerHTML='<div class="headingrow register-heading"><div><h2>Citizen titles</h2><p class="muted">Your holdings determine your title.</p></div><p class="register-total">'+fmt(D.citizens.length)+' total citizens</p></div><div class="title-register"><table aria-label="Citizen titles and current population"><colgroup><col class="title-col-name"><col class="title-col-held"><col class="title-col-count"></colgroup><thead><tr><th scope="col">Citizen title</th><th scope="col">Dickbutts held</th><th scope="col" class="title-count">Citizens</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="info">Standard and OG Dickbutts count toward citizenship. Passports count toward Passport championships only.</p>';
  document.querySelectorAll('canvas[data-tier]').forEach(c=>drawInsignia(c,+c.dataset.tier));
 }
-function drawInsignia(c,i){const x=c.getContext('2d'),palette=['#a4c6a4','#c5dfff','#ffc5ab','#efe1b2','#c8b8e9','#cd9b52','#ffda54','#a6d6e4','#cfb1df','#e3a365','#ffe36f'];x.clearRect(0,0,32,32);x.fillStyle='#19191c';x.fillRect(6,3,20,5);x.fillRect(3,7,26,17);x.fillRect(6,24,20,4);x.fillRect(11,28,10,2);x.fillStyle=palette[i];x.fillRect(8,5,16,4);x.fillRect(5,9,22,13);x.fillRect(8,22,16,4);x.fillRect(13,26,6,2);x.fillStyle='#19191c';if(i>=6){x.fillRect(8,10,3,5);x.fillRect(14,8,4,7);x.fillRect(21,10,3,5);x.fillRect(8,15,16,5)}else{for(let j=0;j<Math.min(4,i+1);j++){x.fillRect(7+j*5,13,3,3);x.fillRect(6+j*5,14,5,1)}}if(i===6){x.fillStyle='#fff';x.font='bold 7px monospace';x.fillText('69',11,19)}}
+function drawInsignia(c,i){
+ const x=c.getContext('2d'),rank=TIERS[i]?.[0]??1;
+ const palette={1:'#a4c6a4',2:'#c5dfff',5:'#ffc5ab',10:'#efe1b2',20:'#bbd0d8',25:'#c8b8e9',30:'#d6c0ef',40:'#87b4cf',50:'#cd9b52',60:'#e6ac89',69:'#ffda54',70:'#a6d6e4',100:'#cfb1df',200:'#e3a365',300:'#ffe36f',420:'#a9da83'};
+ x.clearRect(0,0,32,32);x.fillStyle='#19191c';x.fillRect(6,3,20,5);x.fillRect(3,7,26,17);x.fillRect(6,24,20,4);x.fillRect(11,28,10,2);
+ x.fillStyle=palette[rank]??'#efe1b2';x.fillRect(8,5,16,4);x.fillRect(5,9,22,13);x.fillRect(8,22,16,4);x.fillRect(13,26,6,2);
+ x.fillStyle='#19191c';
+ function star(cx,cy){x.fillRect(cx-1,cy-3,3,7);x.fillRect(cx-3,cy-1,7,3);x.fillRect(cx-2,cy-2,5,5)}
+ if(rank<20){for(let j=0;j<Math.min(4,i+1);j++){x.fillRect(7+j*5,13,3,3);x.fillRect(6+j*5,14,5,1)}}
+ else if(rank===20||rank===30){for(let j=0;j<(rank===20?1:2);j++){x.fillRect(8,12+j*5,16,3);x.fillRect(12,10+j*5,8,2)}}
+ else if(rank===25||rank===40){x.fillRect(15,8,2,13);x.fillRect(12,8,8,2);x.fillRect(7,16,3,4);x.fillRect(22,16,3,4);x.fillRect(9,19,14,3)}
+ else if(rank===50){star(16,15);x.fillRect(9,21,14,2)}
+ else if(rank===60){star(11,13);star(21,13);star(16,20)}
+ else{
+  x.fillRect(8,10,3,5);x.fillRect(14,8,4,7);x.fillRect(21,10,3,5);x.fillRect(8,15,16,5);
+  if(rank===69||rank===420){x.fillStyle='#fff';x.font='bold 7px monospace';x.fillText(rank===69?'69':'420',rank===69?11:9,19)}
+ }
+}
 function route(){let hash;try{hash=decodeURIComponent(location.hash.slice(1)||'standings')}catch{hash='standings'}if(hash.startsWith('wallet/')){const w=D.wallets.find(w=>w.address.toLowerCase()===hash.slice(7).toLowerCase());if(w)user(w);else standings();}else if(hash.startsWith('race/')){const d=D.championships.find(d=>d.name===hash.slice(5));d?race(d):champs()}else if(hash.startsWith('title/')){const title=hash.slice(6);TIERS.some(([,t])=>t===title)?standings(title):titles()}else if(hash==='championships')champs();else if(hash==='titles')titles();else standings();window.scrollTo({top:0,behavior:'instant'});loadSprites()}
 window.addEventListener('hashchange',route);route();
