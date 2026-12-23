@@ -19,6 +19,50 @@ function smoke(g,t,ox,oy){for(let n=0;n<4;n++){let p=((t+n*0.62)%2.5)/2.5;if(p>.
 function flash(g,t,ox,oy){let p=(t+0.1)%3.8;if(p<0.34){let phase=p<0.16?0:1;let pattern=phase===0?['....1....','....1....','..1.1.1..','...222...','111222111','...222...','..1.1.1..','....1....','....1....']:['...1...','.......','.1...1.','...2...','.1...1.','.......','...1...'];pix(g,phase===0?15:16,phase===0?27:28,pattern,{'1':'#fff3ae','2':'#fffef8'},ox,oy);}}
 function hearts(g,t,ox,oy){for(let n=0;n<3;n++){let p=((t+n*.72)%2.5)/2.5;if(p>.94)continue;let x=Math.round([15,27,21][n]+[-7,6,0][n]*p+Math.sin(p*7+n)),y=Math.round(18-16*p);g.globalAlpha=Math.min(1,(1-p)*2.3);pix(g,x,y,heart,{'1':['#e94270','#d93668','#fa5d89'][n],'a':'#ffb8cc'},ox,oy)}g.globalAlpha=1;}
 
+// Approved second wave. Animate a temporary overlay, never the asset data.
+function hop(t,start,end,height){const q=(t-start)/(end-start);return q>0&&q<1?Math.round(-height*Math.sin(Math.PI*q)):0}
+function robot(g,t,ox,oy,img){
+ g.drawImage(img,ox,oy,54,54);
+ if((t>.55&&t<.82)||(t>1.65&&t<1.92)){
+  const yy=t<1?21:33,dx=Math.floor(t*36)%2?2:-2;
+  g.clearRect(ox+16,oy+yy,25,3);
+  g.drawImage(img,16,yy,25,3,ox+16+dx,oy+yy,25,3);
+  pix(g,11,yy,['11111'],{'1':'#58dce1'},ox,oy);pix(g,35,yy+1,['1111'],{'1':'#ff776d'},ox,oy);
+ }
+ for(let n=0;n<5;n++){const q=(t-.35-n*.19)/1.1;if(q>=0&&q<1){const a=n*2.4;star(g,24+Math.cos(a)*q*12,8+Math.sin(a)*q*8,'#39aaca',ox,oy,n===2)}}
+ if(t>2.15&&t<2.35)star(g,24,9,'#fff19c',ox,oy,true);
+}
+function snow(g,t,ox,oy){for(let i=0;i<20;i++){const q=(t*.38+i*.173)%1,x=-4+(i*19)%65+Math.sin(q*7+i)*2,y=-5+q*58;alpha(g,Math.min(1,t*3,(3.2-t)*3)*(.7+(i%3)*.15),()=>{if(i%4===0)star(g,x,y,'#f7fcff',ox,oy);else sq(g,x,y,'#fffdf7',ox,oy,i%3===0?2:1)})}}
+function paparazzi(g,t,ox,oy){for(const [s,x,y] of [[.15,2,16],[.58,46,10],[1.05,5,33],[1.42,53,25],[2.18,43,3]]){const q=(t-s)/.24;if(q>=0&&q<1)alpha(g,1-q*.75,()=>{star(g,x,y,'#ffdd68',ox,oy,q<.65);if(q<.3)star(g,x+4,y-5,'#ffffff',ox,oy)})}}
+function lisa(g,t,ox,oy){if(t>.35&&t<2.15){sq(g,25,25,'#241c14',ox,oy);if(t>.8&&t<1.65)star(g,40,13,'#e9b747',ox,oy)}}
+function burst(g,x,y,q,col,ox,oy){if(q<0||q>1)return;for(let i=0;i<12;i++){const a=i*Math.PI*2/12,r=2+q*12;alpha(g,(1-q)*.8+.15,()=>{sq(g,x+Math.cos(a)*r,y+Math.sin(a)*r,col,ox,oy);if(q<.5)sq(g,x+Math.cos(a)*(r-2),y+Math.sin(a)*(r-2),'#fff9d9',ox,oy)})}if(q<.3)star(g,x,y,'#fffdf7',ox,oy,true)}
+function liberty(g,t,ox,oy){const q=Math.round(Math.sin(t*14));if(t>.1&&t<3.4){sq(g,8,32+q,'#ffb027',ox,oy);sq(g,9,31+q,'#fff2a3',ox,oy);sq(g,7,32+q,'#ffd972',ox,oy)}
+ for(const [s,x,y,c] of [[.25,2,7,'#e47778'],[.95,49,7,'#258d9a'],[1.62,47,23,'#ffb946'],[2.3,6,3,'#eab342']])burst(g,x,y,(t-s)/.9,c,ox,oy)
+}
+// Exact companion templates. Every colored pixel is checked before moving it.
+// Other traits (including long handheld items and hats) remain in the parent.
+const companionBytes={"Shiba":"KhoAAAD/MhoAAAD/KRsAAAD/Khv2uZX/KxsAAAD/MRsAAAD/Mhv2uZX/MxsAAAD/KRwAAAD/Khz2uZX/Kxz2uZX/LBwAAAD/MBwAAAD/MRz2uZX/Mhz2uZX/MxwAAAD/KR0AAAD/Kh32uZX/Kx32uZX/LB0AAAD/LR0AAAD/Lh0AAAD/Lx0AAAD/MB0AAAD/MR32uZX/Mh32uZX/Mx0AAAD/KR4AAAD/Kh72uZX/Kx72uZX/LB72uZX/LR72uZX/Lh72uZX/Lx72uZX/MB72uZX/MR72uZX/Mh72uZX/Mx4AAAD/KR8AAAD/Kh/2uZX/Kx8AAAD/LB8AAAD/LR8AAAD/Lh/2uZX/Lx8AAAD/MB8AAAD/MR8AAAD/Mh/2uZX/Mx8AAAD/KSAAAAD/KiD2uZX/KyAAAAD/LCAAAAD/LSAAAAD/LiAAAAD/LyAAAAD/MCAAAAD/MSAAAAD/MiD2uZX/MyAAAAD/KSEAAAD/KiH2uZX/KyH2uZX/LCH2uZX/LSH2uZX/LiH2uZX/LyH2uZX/MCH2uZX/MSH2uZX/MiH2uZX/MyEAAAD/KSIAAAD/KiL2uZX/KyL2uZX/LCL2uZX/LSIAAAD/LiIAAAD/LyIAAAD/MCL2uZX/MSL2uZX/MiL2uZX/MyIAAAD/KSMAAAD/KiMAAAD/KyP2uZX/LCP2uZX/LSP2uZX/LiP2uZX/LyP2uZX/MCP2uZX/MSP2uZX/MiMAAAD/MyMAAAD/KiQAAAD/KyQAAAD/LCQAAAD/LSQAAAD/LiQAAAD/LyQAAAD/MCQAAAD/MSQAAAD/MiQAAAD/KiUAAAD/KyX2uZX/LCX2uZX/LSX2uZX/LiX2uZX/LyX2uZX/MCX2uZX/MSX2uZX/MiUAAAD/KSYAAAD/Kib2uZX/KyYAAAD/LCb2uZX/LSYAAAD/Lib2uZX/LyYAAAD/MCb2uZX/MSYAAAD/Mib2uZX/MyYAAAD/KScAAAD/Kif2uZX/KycAAAD/LCf2uZX/LScAAAD/Lif2uZX/LycAAAD/MCf2uZX/MScAAAD/Mif2uZX/MycAAAD/KCgAAAD/KSj2uZX/Kij2uZX/KygAAAD/LCj2uZX/LSgAAAD/Lij2uZX/LygAAAD/MCj2uZX/MSgAAAD/Mij2uZX/Myj2uZX/NCgAAAD/KCkAAAD/KSkAAAD/KikAAAD/KykAAAD/LCn2uZX/LSkAAAD/LikAAAD/LykAAAD/MCn2uZX/MSkAAAD/MikAAAD/MykAAAD/NCkAAAD/LCoAAAD/MCoAAAD/","Buddy":"KB4AAAD/KR4AAAD/Kh4AAAD/Kx4AAAD/Jx8AAAD/KB//////KR//////Kh//////Kx//////LB8AAAD/JyAAAAD/KCD/6tL/KSD/6tL/KiD/6tL/KyD/6tL/LCAAAAD/JyEAAAD/KCEAAAD/KSH/6tL/KiEAAAD/KyH/6tL/LCEAAAD/MSEAAAD/JyIAAAD/KCIAAAD/KSL/6tL/KiIAAAD/KyL/6tL/LCIAAAD/LSIAAAD/LiIAAAD/MCIAAAD/JyMAAAD/KCP/6tL/KSP/6tL/KiP/6tL/KyP/6tL/LCMAAAD/LSPkxKn/LiP/////LyMAAAD/JyQAAAD/KCQAAAD/KSQAAAD/KiQAAAD/KyT/6tL/LCT/6tL/LST/6tL/LiQAAAD/LyQAAAD/JyUAAAD/KCXkxKn/KSX/6tL/KiX/6tL/KyX/6tL/LCX/6tL/LSX/6tL/LiX/6tL/LyUAAAD/KCYAAAD/KSbkxKn/KibkxKn/KybkxKn/LCbkxKn/LSbkxKn/LibkxKn/LyYAAAD/KScAAAD/KicAAAD/KycAAAD/LCcAAAD/LScAAAD/LicAAAD/KigAAAD/LSgAAAD/KSkAAAD/KikAAAD/LCkAAAD/LSkAAAD/"};
+function prepareCompanion(img,name){
+ try{
+  const parent=document.createElement('canvas'),pet=document.createElement('canvas');parent.width=parent.height=pet.width=pet.height=54;
+  const pg=parent.getContext('2d',{willReadFrequently:true}),cg=pet.getContext('2d');pg.drawImage(img,0,0,54,54);
+  const data=pg.getImageData(0,0,54,54),petData=cg.createImageData(54,54);
+  const expected=Uint8Array.from(atob(companionBytes[name]),c=>c.charCodeAt(0));
+  for(let i=0;i<expected.length;i+=6){const o=(expected[i+1]*54+expected[i])*4;for(let c=0;c<4;c++){if(data.data[o+c]!==expected[i+2+c])return null;petData.data[o+c]=data.data[o+c]}}
+  for(let i=0;i<expected.length;i+=6){const o=(expected[i+1]*54+expected[i])*4;data.data.fill(0,o,o+4)}
+  pg.putImageData(data,0,0);cg.putImageData(petData,0,0);return {parent,pet}
+ }catch{return null}
+}
+function shiba(g,t,ox,oy,img,parts){
+ if(parts){const b=hop(t,.15,.7,5)+hop(t,.75,1.3,4);g.drawImage(parts.parent,ox,oy);g.drawImage(parts.pet,ox,oy+b)}
+ if(t>.31&&t<.8){pix(g,55,21,['11','..1'],{'1':'#272323'},ox,oy);sq(g,57,24,'#272323',ox,oy,3);sq(g,57,17,'#272323',ox,oy,3)}
+ if(t>1.25&&t<2.15)alpha(g,Math.min(1,(2.15-t)*2),()=>pix(g,40,Math.round(22-(t-1.25)*9),heart,{'1':'#e84d73','a':'#ffb8cc'},ox,oy))
+}
+function buddy(g,t,ox,oy,img,parts){
+ if(parts){const a=hop(t,.25,.8,4)+hop(t,1.25,1.8,4),b=hop(t,.48,1.03,4)+hop(t,1.48,2.03,4);g.drawImage(parts.parent,ox,oy+a);g.drawImage(parts.pet,ox,oy+b)}
+ if(t>1.88&&t<2.8)alpha(g,Math.min(1,(2.8-t)*3),()=>pix(g,42,Math.round(22-(t-1.88)*7),heart,{'1':'#e84d73','a':'#ffb8cc'},ox,oy))
+}
+
 const effects={
  'Mouth:Cigar':{draw:smoke,duration:2.5},
  'Hand:Camera':{draw:flash,duration:.45},
@@ -28,7 +72,14 @@ const effects={
  'Skin:Ghost':{draw:ghostAura,opacity:ghostOpacity,duration:2.35},
  'Hat:Candle':{draw:candle,duration:2.4},
  'Skin:Alien':{draw:alienBehind,duration:2.7},
- 'Hand:Flamethrower':{draw:flame,duration:.95}
+ 'Hand:Flamethrower':{draw:flame,duration:.95},
+ 'Skin:Robot':{draw:robot,duration:2.5,replace:true},
+ 'Hat:Santa':{draw:snow,duration:3.2},
+ 'Legendary:Paris':{draw:paparazzi,duration:2.5},
+ 'Legendary:Dicka Lisa':{draw:lisa,duration:2.25},
+ 'Legendary:Lady Libutty':{draw:liberty,duration:3.4},
+ 'Special:Shiba':{draw:shiba,duration:2.2,replace:true,prepare:'Shiba'},
+ 'Special:Buddy':{draw:buddy,duration:2.85,replace:true,prepare:'Buddy'}
 };
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const touch=matchMedia('(hover: none), (pointer: coarse)');
@@ -66,7 +117,7 @@ function mountEffect(host,img,traits){
  const keys=keysFor(traits);if(!keys.length)return;
  host.classList.add('cdb-easter-host');
  let animation=null,last=0,tapUntil=0,pointerType='',index=0;
- let layer=null,originalOpacity='';
+ let layer=null,originalOpacity='';const prepared=new Map();
  const stop=()=>{
   if(animation!==null)cancelAnimationFrame(animation);
   animation=null;
@@ -76,6 +127,8 @@ function mountEffect(host,img,traits){
   if(reduced.matches||!img.complete||!img.naturalWidth||animation!==null)return false;
   const effect=effects[keys[index++%keys.length]];
   originalOpacity=img.style.opacity;
+  if(effect.prepare&&!prepared.has(effect.prepare))prepared.set(effect.prepare,prepareCompanion(img,effect.prepare));
+  const parts=prepared.get(effect.prepare),replace=effect.replace&&(!effect.prepare||parts);
   layer=document.createElement('canvas');layer.className='cdb-easter-canvas';layer.width=W;layer.height=H;layer.setAttribute('aria-hidden','true');
   host.append(layer);const g=layer.getContext('2d');if(!g){stop();return false}
   g.imageSmoothingEnabled=false;
@@ -89,7 +142,7 @@ function mountEffect(host,img,traits){
    layer.style.left=ir.left-hr.left-host.clientLeft-ox*scale+'px';
    layer.style.top=ir.top-hr.top-host.clientTop-oy*scale+'px';
    const f=Math.floor(t*12);
-   if(f!==last){last=f;g.clearRect(0,0,W,H);effect.draw(g,f/12,ox,oy);if(effect.opacity)img.style.opacity=String(effect.opacity(f/12))}
+   if(f!==last){last=f;g.clearRect(0,0,W,H);effect.draw(g,f/12,ox,oy,img,parts);if(replace)img.style.opacity='0';else if(effect.opacity)img.style.opacity=String(effect.opacity(f/12))}
    animation=requestAnimationFrame(loop)
   }
   animation=requestAnimationFrame(loop);return true
