@@ -17,4 +17,4 @@ fetch('featured.json').then(r=>r.json()).then(data=>{
  }
 })
 
-;import("/footer.mjs?v=1").catch(()=>{});
+;import("/footer.mjs?v=2").catch(()=>{});

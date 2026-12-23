@@ -22,4 +22,4 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',a
 fetch('featured.json').then(r=>r.json()).then(data=>document.querySelectorAll('[data-hero-id]').forEach(i=>{const s=data[i.dataset.heroId];if(s)i.src='data:image/png;base64,'+s})).catch(()=>{});
 load();
 })();
-;import("/footer.mjs?v=1").catch(()=>{});
+;import("/footer.mjs?v=2").catch(()=>{});

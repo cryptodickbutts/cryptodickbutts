@@ -29,4 +29,4 @@ const CDBSave=(()=>{
   }
   return {mobile,save};
 })();
-;import("/footer.mjs?v=1").catch(()=>{});
+;import("/footer.mjs?v=2").catch(()=>{});
