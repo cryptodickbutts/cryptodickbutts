@@ -1,0 +1,6 @@
+# Robots are welcome on Gooch Island.
+# Evil King Gremplin is not.
+# 1D = 1B
+
+User-agent: *
+Allow: /
