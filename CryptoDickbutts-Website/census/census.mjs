@@ -127,3 +127,5 @@ function drawInsignia(c,i){
 }
 function route(){let hash;try{hash=decodeURIComponent(location.hash.slice(1)||'standings')}catch{hash='standings'}if(hash.startsWith('wallet/')){const w=D.wallets.find(w=>w.address.toLowerCase()===hash.slice(7).toLowerCase());if(w)user(w);else standings();}else if(hash.startsWith('race/')){const d=D.championships.find(d=>d.name===hash.slice(5));d?race(d):champs()}else if(hash.startsWith('title/')){const title=hash.slice(6);TIERS.some(([,t])=>t===title)?standings(title):titles()}else if(hash==='championships')champs();else if(hash==='titles')titles();else standings();window.scrollTo({top:0,behavior:'instant'});loadSprites()}
 window.addEventListener('hashchange',route);route();
+
+;import("/footer.mjs?v=1").catch(()=>{});
