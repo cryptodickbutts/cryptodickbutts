@@ -1,0 +1,161 @@
+name: Backfill verified seven-day Census ranks
+on:
+  workflow_dispatch:
+concurrency:
+  group: gooch-island-census
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+        env:
+          GIT_DEFAULT_HASH: sha256
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruct and verify Ethereum ownership history
+        env:
+          ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }}
+        run: |
+          cat > census-data/backfill-ranks.mjs <<'BACKFILL'
+          // One-time historical rank backfill. Never changes current ownership or ENS data.
+          import fs from 'node:fs/promises';
+          import {alchemyClient, STANDARD, OG, validateOGAllowlist, rankMap, weeklyBaseline, encodeOGBalanceBatch, decodeOGBalanceBatch} from './daily-snapshot.mjs';
+          const root='CryptoDickbutts-Website', state='census-data/state';
+          const zero='0x'+'0'.repeat(40),dead='0x'+'0'.repeat(36)+'dead';
+          const multi='0xca11bde05977b3631167028862be2a173976ca11';
+          const transfer='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+          const single='0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62';
+          const batch='0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb';
+          const w=n=>BigInt(n).toString(16).padStart(64,'0'),hex=n=>'0x'+BigInt(n).toString(16);
+          const addr=s=>'0x'+s.slice(-40).toLowerCase();
+          const chunks=(a,n)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,i*n+n));
+          const json=async p=>JSON.parse(await fs.readFile(p,'utf8'));
+          const save=async(p,v)=>{await fs.writeFile(p+'.tmp',JSON.stringify(v));await fs.rename(p+'.tmp',p)};
+          const assert=(c,m)=>{if(!c)throw Error(m)};
+          const client=alchemyClient(process.env.ALCHEMY_API_KEY,fetch,900,{gapMs:650});
+          const cached=new Map();
+          async function block(n){if(!cached.has(n)){const b=await client.rpc('eth_getBlockByNumber',[typeof n==='string'?n:hex(n),false]);cached.set(n,{n:Number(BigInt(b.number)),t:Number(BigInt(b.timestamp)),hash:b.hash})}return cached.get(n)}
+          async function blockAt(t,head){
+           let lo=await block(Math.max(0,head.n-Math.ceil((head.t-t)/12)-5000)),hi=head;
+           if(lo.t>t)lo=await block(0);
+           while(hi.n-lo.n>1){
+            let p=Math.round(lo.n+(hi.n-lo.n)*(t-lo.t)/(hi.t-lo.t));
+            p=Math.max(lo.n+1,Math.min(hi.n-1,p));
+            // Avoid pathological interpolation around missed slots.
+            if(p===lo.n+1||p===hi.n-1)p=Math.floor((hi.n+lo.n)/2);
+            const b=await block(p);if(b.t<=t)lo=b;else hi=b;
+           }
+           assert(lo.t<=t&&hi.t>t,'Block timestamp bracket failed');return lo;
+          }
+          function encodeMulti(calls){
+           const tuples=calls.map(([to,data])=>{const h=data.slice(2);return to.slice(2).padStart(64,'0')+w(1)+w(96)+w(h.length/2)+h.padEnd(Math.ceil(h.length/64)*64,'0')});
+           let off=32*tuples.length;const offsets=tuples.map(t=>{const x=w(off);off+=t.length/2;return x}).join('');
+           return '0x82ad56cb'+w(32)+w(tuples.length)+offsets+tuples.join('');
+          }
+          function decodeMulti(data,count){
+           assert(/^0x[0-9a-f]+$/i.test(data),'Bad aggregate response');const h=data.slice(2);
+           const at=i=>{assert(i>=0&&i*2+64<=h.length,'ABI bounds');return BigInt('0x'+h.slice(i*2,i*2+64))};
+           const off=Number(at(0));assert(off===32&&at(off)===BigInt(count),'Bad aggregate count');
+           return Array.from({length:count},(_,i)=>{const p=off+32+Number(at(off+32+i*32));assert(at(p)===1n,'Historical contract call reverted');const d=p+Number(at(p+32));assert(at(d)===32n,'Expected one word');return h.slice((d+32)*2,(d+64)*2)});
+          }
+          async function aggregate(calls,b){const out=[];for(const c of chunks(calls,100)){out.push(...decodeMulti(await client.rpc('eth_call',[{to:multi,data:encodeMulti(c)},hex(b.n)]),c.length))}return out}
+          async function standardAt(ids,b){
+           const r=await aggregate(ids.map(id=>[STANDARD,'0x6352211e'+w(id)]),b);
+           const m=new Map(ids.map((id,i)=>[id,addr(r[i])]));assert(m.size===5200&&[...m.values()].every(a=>a!==zero),'Standard owner check failed');return m;
+          }
+          async function logs(contract,topics,from,to){
+           const out=[];
+           async function part(a,b){
+            try{const x=await client.rpc('eth_getLogs',[{address:contract,topics,fromBlock:hex(a),toBlock:hex(b)}]);assert(Array.isArray(x),'Invalid logs');out.push(...x)}
+            catch(e){if(b-a<16)throw e;const m=Math.floor((a+b)/2);await part(a,m);await part(m+1,b)}
+           }
+           for(let a=from;a<=to;a+=2000)await part(a,Math.min(a+1999,to));
+           const seen=new Set();for(const l of out){assert(!l.removed&&l.address.toLowerCase()===contract,'Invalid log');const k=l.transactionHash+':'+l.logIndex;assert(!seen.has(k),'Duplicate log');seen.add(k)}
+           return out.sort((a,b)=>Number(BigInt(a.blockNumber)-BigInt(b.blockNumber))||Number(BigInt(a.logIndex)-BigInt(b.logIndex)));
+          }
+          function ogEvents(ls,allow){
+           const out=[];
+           for(const l of ls){
+            const [topic,,from,to]=l.topics, a=addr(from),b=addr(to);
+            const data=l.data.slice(2),at=i=>{assert(i>=0&&i*2+64<=data.length,'Bad OG event');return BigInt('0x'+data.slice(i*2,i*2+64))};
+            let vals=[];
+            if(topic===single)vals=[[at(0),at(32)]];
+            else if(topic===batch){const p=Number(at(0)),q=Number(at(32)),n=Number(at(p));assert(n===Number(at(q))&&n<=10000,'Invalid OG batch');vals=Array.from({length:n},(_,i)=>[at(p+32+i*32),at(q+32+i*32)])}
+            else throw Error('Unexpected OG topic');
+            for(const [token,value] of vals){const id=token.toString();if(allow.has(id)&&value!==0n){assert(value===1n,'Unexpected OG edition transfer');out.push({id,from:a,to:b,n:Number(BigInt(l.blockNumber))})}}
+           }
+           return out;
+          }
+          async function ogAt(allow,candidates,b){
+           const ids=[...allow],supply=await aggregate(ids.map(id=>[OG,'0xbd85b039'+w(id)]),b);
+           const m=new Map(),pairs=[];
+           for(let i=0;i<ids.length;i++){const id=ids[i],s=BigInt('0x'+supply[i]);assert(s===0n||s===1n,'OG supply not one-copy');if(s===1n){m.set(id,null);for(const owner of candidates.get(id))pairs.push({id,owner})}}
+           for(const group of chunks(pairs,40)){
+            const response=await client.rpc('eth_call',[{to:OG,data:encodeOGBalanceBatch(group)},hex(b.n)]);
+            const balances=decodeOGBalanceBatch(response,group.length);
+            group.forEach(({id,owner},i)=>{if(balances[i]===1n){assert(m.get(id)===null,'Multiple OG holders');m.set(id,owner)}else assert(balances[i]===0n,'Invalid OG balance')});
+           }
+           assert([...m.values()].every(Boolean),'Unresolved OG historical ownership');return m;
+          }
+          function ranks(std,ogs){
+           const wallets=new Map();for(const [type,map] of [['standard',std],['ogs',ogs]])for(const [id,a] of map){if(a===zero||a===dead)continue;if(!wallets.has(a))wallets.set(a,{address:a,standard:[],ogs:[]});wallets.get(a)[type].push(id)}
+           return rankMap([...wallets.values()]);
+          }
+          function move(map,e){if(e.from===e.to)return;if(e.from===zero)assert(!map.has(e.id),'Duplicate mint');else assert(map.get(e.id)===e.from,'Transfer owner mismatch: '+e.id);if(e.to===zero)map.delete(e.id);else map.set(e.id,e.to)}
+          function same(a,b){return a.size===b.size&&[...a].every(([id,x])=>b.get(id)===x)}
+          async function main(){
+           const snapshot=await json(root+'/census/snapshot.json'),history=await json(state+'/rank-history.json'),allow=new Set(validateOGAllowlist(await json(state+'/og-allowlist.json')).map(x=>x.id));
+           assert(snapshot.mode==='live'&&snapshot.coverage.standard&&snapshot.coverage.og,'Verified current snapshot required');
+           const raw=await fs.readFile(root+'/catalog.js','utf8'),ids=JSON.parse(raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1)).map(x=>String(x[0]));
+           assert(new Set(ids).size===5200,'Catalog incomplete');const valid=new Set(ids);
+           const head=await block('finalized'),target=Math.floor(Date.parse(snapshot.asOf)/1000)-7*86400;
+           assert(Number.isFinite(target)&&target<head.t&&head.t-target<12*86400,'Current snapshot too stale');
+           const times=new Set([target]);const end=head.t-60;
+           for(let t=Math.floor(target/86400)*86400;t<=end;t+=86400)for(const h of [6,18]){const x=t+h*3600+9*60;if(x>=target-43200&&x<=end)times.add(x)}
+           const anchors=[];for(const t of [...times].sort((a,b)=>a-b))anchors.push({t,b:await blockAt(t,head)});
+           const first=anchors[0].b;
+           console.log('Historical checkpoints:',anchors.length,'blocks',first.n,head.n);
+           const std=await standardAt(ids,first);
+           const sl=await logs(STANDARD,[transfer],first.n+1,head.n);
+           const se=sl.map(l=>({id:BigInt(l.topics[3]).toString(),from:addr(l.topics[1]),to:addr(l.topics[2]),n:Number(BigInt(l.blockNumber))}));assert(se.every(e=>valid.has(e.id)),'Unknown standard token event');
+           const ol=await logs(OG,[[single,batch]],first.n+1,head.n),oe=ogEvents(ol,allow);
+           const candidates=new Map([...allow].map(id=>[id,new Set([dead])]));
+           for(const wallet of snapshot.wallets)for(const o of wallet.ogs){const id=String(o.id);assert(allow.has(id),'Unknown current OG');candidates.get(id).add(wallet.address.toLowerCase())}
+           for(const e of oe)for(const a of [e.from,e.to])if(a!==zero)candidates.get(e.id).add(a);
+           const og=await ogAt(allow,candidates,first);
+           let si=0,oi=0;const next={...history};
+           for(const {b} of anchors){
+            while(si<se.length&&se[si].n<=b.n)move(std,se[si++]);
+            while(oi<oe.length&&oe[oi].n<=b.n)move(og,oe[oi++]);
+            assert(std.size===5200,'Unexpected standard supply during backfill');
+            const key=new Date(b.t*1000).toISOString();if(!Object.hasOwn(next,key))next[key]=ranks(std,og);
+           }
+           while(si<se.length)move(std,se[si++]);while(oi<oe.length)move(og,oe[oi++]);
+           assert(same(std,await standardAt(ids,head)),'Final standard state failed independent verification');
+           assert(same(og,await ogAt(allow,candidates,head)),'Final OG state failed independent verification');
+           assert((await client.rpc('eth_getBlockByNumber',[hex(head.n),false])).hash===head.hash,'Finalized block hash mismatch');
+           const baseline=weeklyBaseline(next,snapshot.asOf);assert(baseline&&baseline.key.includes('T'),'Historical weekly baseline missing');
+           for(const wallet of snapshot.wallets){delete wallet.priorRank7;if(Object.hasOwn(baseline.ranks,wallet.address))wallet.priorRank7=baseline.ranks[wallet.address]}
+           snapshot.coverage.rank7=true;snapshot.coverage.rank7AsOf=baseline.key;
+           snapshot.coverage.notes=(snapshot.coverage.notes??'').replace(/Rank movement becomes available after a verified (?:30-day snapshot|seven-day baseline)\./,'Seven-day rank movement uses verified historical Ethereum ownership.');
+           await save(state+'/rank-history.json',next);await save(root+'/census/snapshot.json',snapshot);
+           console.log(JSON.stringify({baseline:baseline.key,checkpoints:anchors.length,standard:std.size,ogs:og.size,standardTransfers:se.length,ogTransfers:oe.length,walletsWithPriorRank:snapshot.wallets.filter(x=>x.priorRank7!=null).length,requests:client.count()}));
+          }
+          main().catch(e=>{console.error('Historical backfill failed: '+e.message);process.exitCode=1});
+          BACKFILL
+          node census-data/backfill-ranks.mjs
+      - name: Commit verified rank history and publish
+        run: |
+          git config user.name 'Gooch Island Census'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- census-data/state/rank-history.json CryptoDickbutts-Website/census/snapshot.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Backfill verified historical Census ranks'
+          git push origin HEAD:main
