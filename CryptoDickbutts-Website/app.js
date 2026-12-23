@@ -57,6 +57,32 @@ async function download(id,bg=false,size='54'){
  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 54" width="1080" height="1080" shape-rendering="crispEdges">'+Object.entries(paths).map(([k,d])=>'<path fill="'+k+'" d="'+d+'"/>').join('')+'</svg>'
  save('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),name+'.svg')
 }
+// The hidden resident of the western palm: original 54px Gremplin sprite.
+const gremplinSprite=new Image();gremplinSprite.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADYAAAA2CAYAAACMRWrdAAACSElEQVR4nO2YMU5DMQyG30Y5ByMHYEJiRWJhBSHEgFjhGuysLEiMnICZjTOwIDgAB3jISK7+Gsfxa5MmT/IvWXqt8hJ/sWOnHYZQKBQKhTbTYndnZGvtS1GNH3fj18vBn80WTkaGnhlKA5tNNMlBihA7ymBvVxfj9/nZEo6NPuP4bsXOouNkBIVgGMVZpCg6rQFo1j3UAGfm4XrPZbMAIwfvH4/dkcKIdV1AyLHX99sVR71G7/GmtOb4J3ZQs9PL/ez33YHhzpNz6Pg60eui10mHCAzNe96ol7EhhJxTNv8qwFgsOKUkKDpPY7yQWFQsMO37ImB8rhCMS7kVLQ+kBWYBNwXzAHvBqqQiVkJySktFb7PGpo2NW0JUjdYgzhj2sKmFI3fN0opSNSht0VRV3LTc4zqUFVsBGxwlXzpEY34+n5bj+dlyFOemuTjtq0HJxW/2D03AXBStueVGbQWMFnk+OlmBsuA02FzEeCwWqiKOW/mPUHx7mHLGsKJ6wIqdL2tHEYwrI1U2eW/Uzh2a3AwLqgjYAi63HjBMrXXAcC2ZzlWiVRtMnkt8T87RFGwhfp9NBdPSr2jvQjBtYgSTu4uAXrBUu8i1hGJwbATFlnLIApJguKanxxUB0yoTgmGD1m4Llm3lmpSCk+dNQjFYLu1SUE3AJGApsC6gEE6DkqnovVLNAkwD9FpTKAbz/F+hlXkGyLWRZvJEwGqu3YJpssByF9vu0hKl3RHxX2E5LjW2qwjmqmAKrNsKiZpS9bqvkKFQKBQKNdYvQ2D+1FhXnwIAAAAASUVORK5CYII='
+let gremplinPeek=0,gremplinGoal=0,gremplinFrame=0,gremplinClock=0,gremplinHide=0
+function gremplinStep(now){
+ const dt=gremplinClock?Math.min(48,now-gremplinClock):16;gremplinClock=now
+ const d=gremplinGoal-gremplinPeek;gremplinPeek+=Math.sign(d)*Math.min(Math.abs(d),dt/280)
+ art();if(gremplinPeek!==gremplinGoal)gremplinFrame=requestAnimationFrame(gremplinStep);else{gremplinFrame=0;gremplinClock=0}
+}
+function gremplinShow(on){
+ gremplinGoal=on?1:0
+ const b=$('western-palm');if(b)b.setAttribute('aria-pressed',String(on))
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){if(gremplinFrame)cancelAnimationFrame(gremplinFrame);gremplinFrame=0;gremplinClock=0;gremplinPeek=gremplinGoal;art()}
+ else if(!gremplinFrame)gremplinFrame=requestAnimationFrame(gremplinStep)
+}
+function gremplinStay(){clearTimeout(gremplinHide);gremplinShow(true)}
+function gremplinLater(ms=950){clearTimeout(gremplinHide);gremplinHide=setTimeout(()=>gremplinShow(false),ms)}
+function setupWesternPalm(){
+ const b=document.createElement('button');b.type='button';b.id='western-palm';b.setAttribute('aria-label','Investigate the left coconut tree');b.setAttribute('aria-pressed','false')
+ b.style.cssText='position:absolute;left:0;z-index:2;display:block;background:transparent;border:0;border-radius:0;box-shadow:none;transform:none;padding:0;cursor:pointer;min-width:0;min-height:0;outline-offset:-4px;'
+ $('banner').append(b)
+ function place(){const c=$('art'),w=c.width,h=c.height,s=Math.min(1.4,w/335),px=c.clientWidth/w,py=c.clientHeight/h;b.hidden=w<=235;b.style.display=b.hidden?'none':'block';b.style.width=Math.ceil((2+37*s)*px)+'px';b.style.top=Math.max(0,Math.floor((h-3-47*s)*py))+'px';b.style.height=Math.ceil(33*s*py)+'px';if(b.hidden){clearTimeout(gremplinHide);gremplinShow(false)}}
+ b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'||e.pointerType==='pen')gremplinStay()});b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'||e.pointerType==='pen')gremplinLater()})
+ b.addEventListener('focus',gremplinStay);b.addEventListener('blur',()=>gremplinLater());b.addEventListener('click',()=>{gremplinStay();gremplinLater(2800)})
+ place();window.addEventListener('resize',place)
+}
+gremplinSprite.addEventListener('load',()=>{if(gremplinPeek)art()})
 function art(){
  let c=$('art'),g=c.getContext('2d'),W=c.width=Math.round(c.clientWidth/2.6),H=c.height=Math.round(c.clientHeight/2.6)
  function box(x,y,w,h,k){g.fillStyle=k;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
@@ -76,9 +102,11 @@ function art(){
  dot(13,-31,4,'#662f24');dot(9,-33,4,'#813321')
  for(let j=0;j<22;j++){let u=j-5,v=-Math.round(3+4*Math.sin(j*.6));for(let y=v;y<=2;y++)dot(u,y,1.3,y===v?'#8ac941':'#318947')}
  }
+ // Keep the character behind the palm; integer canvas coordinates preserve the original pixels.
+ if(W>235&&gremplinPeek>0&&gremplinSprite.complete&&gremplinSprite.naturalWidth===54){g.imageSmoothingEnabled=false;g.drawImage(gremplinSprite,Math.round(-54+gremplinPeek*66),H-50)}
  if(W>235){tree(2,Math.min(1.4,W/335),1);tree(W-5,Math.min(1.4,W/335),-1)}
 }
-art();window.addEventListener('resize',art)
+art();window.addEventListener('resize',art);setupWesternPalm()
 $('logo').prepend(pic(270))
 // Sample from the entire indexed collection without replacement.
 const paradeIds=catalog.map(r=>r[0])
