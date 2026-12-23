@@ -157,6 +157,7 @@ function installFooter(){
  .site-footer .footer-wordmark img{width:27px;height:27px;object-fit:contain;image-rendering:pixelated}
  .site-footer .footer-license{font:12px system-ui,sans-serif;color:#55544e;text-decoration:underline;text-underline-offset:3px;margin-left:34px}
  .site-footer .footer-math{font:25px J,monospace;white-space:nowrap;justify-self:center;align-self:center;background:none;border:0;box-shadow:none;padding:7px 9px;color:inherit;cursor:pointer;border-radius:5px}.site-footer .footer-math:hover{text-decoration:underline;text-decoration-color:#ffda54;text-underline-offset:4px}
+ .site-footer .footer-math-hint{display:block;font:600 11px system-ui,sans-serif;color:#55544e;text-decoration:underline;text-underline-offset:3px;margin-top:4px;letter-spacing:0}
  .site-footer .footer-socials{display:flex;align-items:center;justify-content:flex-end;gap:6px}
  .site-footer .footer-socials a{display:grid;place-items:center;width:36px;height:40px;border-radius:6px;color:inherit;text-decoration:none;flex-shrink:0}
  .site-footer .footer-socials a:hover{background:#ffda54}
@@ -182,7 +183,7 @@ function installFooter(){
  const im=document.createElement('img');im.src='/favicon.ico';im.alt='';im.width=27;im.height=27;logo.append(im,document.createTextNode('CryptoDickbutts'));
  const license=document.createElement('a');license.className='footer-license';license.href='/CC0.txt';license.textContent='Artwork · CC0 1.0';
  brand.append(logo,license);
- const math=document.createElement('button');math.type='button';math.className='footer-math';math.textContent='1D = 1B';math.setAttribute('aria-label','One dick equals one butt — open calculator');math.setAttribute('aria-haspopup','dialog');attachCalculator(math);
+ const math=document.createElement('button');math.type='button';math.className='footer-math';math.textContent='1D = 1B';const hint=document.createElement('span');hint.className='footer-math-hint';hint.textContent='Open calculator';math.append(hint);math.setAttribute('aria-label','One dick equals one butt — open calculator');math.setAttribute('aria-haspopup','dialog');attachCalculator(math);
  const social=document.createElement('div');social.className='footer-socials';social.setAttribute('role','group');social.setAttribute('aria-label','Official social links');social.append(...official);
  footer.classList.add('site-footer');footer.replaceChildren(brand,math,social);
 }
