@@ -62,9 +62,20 @@ export function rankMap(wallets){
  let rank=0,prev=-1;
  return Object.fromEntries(rows.map((w,i)=>{if(w.n!==prev)rank=i+1;prev=w.n;return [w.address,rank]}));
 }
-export function recordHistory(days,date,wallets){
- const cutoff=new Date(new Date(date+'T00:00:00Z').valueOf()-45*86400000).toISOString().slice(0,10);
- return {...Object.fromEntries(Object.entries(days).filter(([k])=>k>=cutoff&&k<date)),[date]:rankMap(wallets)};
+// Store each successful snapshot separately. Keep legacy daily keys for historical continuity.
+export function recordHistory(days,asOf,wallets){
+ const timestamp=new Date(asOf).toISOString();
+ const cutoff=new Date(Date.parse(timestamp)-45*86400000).toISOString().slice(0,10);
+ return {...Object.fromEntries(Object.entries(days).filter(([k])=>k.slice(0,10)>=cutoff&&k<timestamp)),[timestamp]:rankMap(wallets)};
+}
+export function weeklyBaseline(history,asOf){
+ const target=Date.parse(asOf)-7*86400000, date=new Date(target).toISOString().slice(0,10);
+ // Choose the closest verified timestamp to one week ago (within 12 hours).
+ const keys=Object.keys(history).filter(k=>k.includes('T')&&Number.isFinite(Date.parse(k))&&Math.abs(Date.parse(k)-target)<=12*3600000)
+   .sort((a,b)=>Math.abs(Date.parse(a)-target)-Math.abs(Date.parse(b)-target)||a.localeCompare(b));
+ // Before twice-daily snapshots were introduced, only the UTC date was stored.
+ const key=keys[0]||(Object.hasOwn(history,date)?date:null);
+ return key?{key,ranks:history[key]}:null;
 }
 export function snapshotFrom({asOf,standard,ogs,passports,standardLast,ogLast,history}){
  const wallets=new Map(),get=a=>{if(!wallets.has(a))wallets.set(a,{address:a,standard:[],ogs:[],passports:[],verifiedHonors:[],salesCoverage:false});return wallets.get(a)};
@@ -76,10 +87,9 @@ export function snapshotFrom({asOf,standard,ogs,passports,standardLast,ogLast,hi
   if(w.standard.some(t=>standardLast.get(String(t.id))?.owner===w.address&&standardLast.mintOwner?.get(String(t.id))===w.address))w.verifiedHonors.push('The Historian');
   if((w.standard.length+w.ogs.length)>0&&standardLast.reacquired?.has(w.address))w.verifiedHonors.push('Prodigal Butt');
  }
- const target=new Date(new Date(asOf).valueOf()-30*86400000).toISOString().slice(0,10);
- const prior=history[target];
- for(const w of rows)if(prior&&Object.hasOwn(prior,w.address))w.priorRank=prior[w.address];
- return {asOf,mode:'live',coverage:{standard:true,og:true,passport:true,history:rows.every(w=>[...w.standard,...w.ogs].every(t=>!!t.since)),rank30:!!prior,sales:false},wallets:rows};
+ const baseline=weeklyBaseline(history,asOf),prior=baseline?.ranks;
+ for(const w of rows)if(prior&&Object.hasOwn(prior,w.address))w.priorRank7=prior[w.address];
+ return {asOf,mode:'live',coverage:{standard:true,og:true,passport:true,history:rows.every(w=>[...w.standard,...w.ogs].every(t=>!!t.since)),rank7:!!prior,rank7AsOf:baseline?.key??null,sales:false},wallets:rows};
 }
 export function applyStandardHistory(rows,last=new Map()){
  const departed=new Map(), reacquired=new Set(), mintOwner=new Map();
@@ -280,7 +290,7 @@ async function main(){
  const raw=await fs.readFile(catalogFile,'utf8'), catalog=JSON.parse(raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1));
  const expected=new Set(catalog.map(([n])=>String(n)));
  if(expected.size!==5200)throw Error('Catalog is not the 5,200-token standard collection');
- const asOf=new Date().toISOString(), date=asOf.slice(0,10);
+ const asOf=new Date().toISOString();
  const allowFile=path.join(state,'og-allowlist.json');
  let allow=await json(allowFile,null);
  if(!allow){
@@ -352,11 +362,11 @@ async function main(){
  const snap=snapshotFrom({asOf,standard,ogs,passports,standardLast,ogLast,history});
  if(historyError)snap.coverage.history=false;
  snap.coverage.ogIdentities=allow.length; snap.coverage.ogUnownedLabels=unownedOGs;
- snap.coverage.notes='Wallet-level holdings verified. OGs with zero on-chain supply do not count as citizens. Unknown tenure and sale-based honors are omitted. Rank movement becomes available after a verified 30-day snapshot.';
+ snap.coverage.notes='Wallet-level holdings verified. OGs with zero on-chain supply do not count as citizens. Unknown tenure and sale-based honors are omitted. Rank movement becomes available after a verified seven-day baseline.';
  await enrichENS(client,snap);
  // Never overwrite the live data before all three ownership sets reconcile.
  await atomicJSON(allowFile,allow);
- await atomicJSON(path.join(state,'rank-history.json'),recordHistory(history,date,snap.wallets));
+ await atomicJSON(path.join(state,'rank-history.json'),recordHistory(history,asOf,snap.wallets));
  await atomicJSON(out,snap);
  console.log(JSON.stringify({standard:standard.size,ogs:ogs.length,passports:passports.size,wallets:snap.wallets.length,alchemyRequests:client.count(),coverage:snap.coverage}));
 }
