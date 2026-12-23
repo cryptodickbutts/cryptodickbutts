@@ -70,14 +70,51 @@ jobs:
            const r=await aggregate(ids.map(id=>[STANDARD,'0x6352211e'+w(id)]),b);
            const m=new Map(ids.map((id,i)=>[id,addr(r[i])]));assert(m.size===5200&&[...m.values()].every(a=>a!==zero),'Standard owner check failed');return m;
           }
-          async function logs(contract,topics,from,to){
-           const out=[];
-           async function part(a,b){
-            try{const x=await client.rpc('eth_getLogs',[{address:contract,topics,fromBlock:hex(a),toBlock:hex(b)}]);assert(Array.isArray(x),'Invalid logs');out.push(...x)}
-            catch(e){if(b-a<16)throw e;const m=Math.floor((a+b)/2);await part(a,m);await part(m+1,b)}
+          // Free-tier eth_getLogs allows only a 10-block range. The indexed Transfers
+          // API supplies the relevant transaction hashes across the entire interval;
+          // transaction receipts then provide canonical log order and exact values.
+          async function transferLogs(contract,category,from,to,allow){
+           const rows=await client.pages(k=>client.rpc('alchemy_getAssetTransfers',[{
+            fromBlock:hex(from),toBlock:hex(to),contractAddresses:[contract],
+            category:[category],order:'asc',maxCount:'0x3e8',excludeZeroValue:false,
+            ...(k?{pageKey:k}:{})
+           }]),'transfers',150);
+           const hashes=new Map();
+           for(const tx of rows){
+            assert(tx.category===category,'Unexpected transfer category');
+            const n=Number(BigInt(tx.blockNum));
+            assert(n>=from&&n<=to&&/^0x[0-9a-f]{64}$/i.test(tx.hash),'Invalid indexed transfer');
+            let match;
+            if(category==='erc721'){
+             assert(tx.erc721TokenId!=null,'Missing standard token ID');
+             match=allow.has(BigInt(tx.erc721TokenId).toString());
+             assert(match,'Unknown standard token from transfer index');
+            }else{
+             assert(Array.isArray(tx.erc1155Metadata),'Missing ERC1155 transfer metadata');
+             match=tx.erc1155Metadata.some(t=>allow.has(BigInt(t.tokenId).toString())&&BigInt(t.value)!==0n);
+            }
+            if(match){if(hashes.has(tx.hash))assert(hashes.get(tx.hash)===n,'Conflicting indexed block');hashes.set(tx.hash,n)}
            }
-           for(let a=from;a<=to;a+=2000)await part(a,Math.min(a+1999,to));
-           const seen=new Set();for(const l of out){assert(!l.removed&&l.address.toLowerCase()===contract,'Invalid log');const k=l.transactionHash+':'+l.logIndex;assert(!seen.has(k),'Duplicate log');seen.add(k)}
+           console.log(category+' indexed transfers:',rows.length,'relevant transactions:',hashes.size);
+           const out=[],seen=new Set();
+           for(const group of chunks([...hashes],4)){
+            const receipts=await client.rpcBatch(group.map(([hash])=>['eth_getTransactionReceipt',[hash]]));
+            for(let i=0;i<group.length;i++){
+             const [hash,n]=group[i],r=receipts[i];
+             assert(r.transactionHash.toLowerCase()===hash.toLowerCase()&&Number(BigInt(r.blockNumber))===n&&Array.isArray(r.logs)&&BigInt(r.status)===1n,'Receipt verification failed');
+             let matched=false;
+             for(const l of r.logs){
+              if(l.address.toLowerCase()!==contract)continue;
+              if(category==='erc721'&&l.topics[0]!==transfer)continue;
+              if(category==='erc1155'&&![single,batch].includes(l.topics[0]))continue;
+              assert(!l.removed&&Number(BigInt(l.blockNumber))===n&&l.transactionHash.toLowerCase()===hash.toLowerCase(),'Invalid receipt log');
+              const k=hash+':'+l.logIndex;assert(!seen.has(k),'Duplicate event log');seen.add(k);out.push(l);
+              if(category==='erc721')matched ||= allow.has(BigInt(l.topics[3]).toString());
+              else matched ||= ogEvents([l],allow).length>0;
+             }
+             assert(matched,'Indexed relevant transfer absent from receipt');
+            }
+           }
            return out.sort((a,b)=>Number(BigInt(a.blockNumber)-BigInt(b.blockNumber))||Number(BigInt(a.logIndex)-BigInt(b.logIndex)));
           }
           function ogEvents(ls,allow){
@@ -122,13 +159,16 @@ jobs:
            const anchors=[];for(const t of [...times].sort((a,b)=>a-b))anchors.push({t,b:await blockAt(t,head)});
            const first=anchors[0].b;
            console.log('Historical checkpoints:',anchors.length,'blocks',first.n,head.n);
+           console.log('Verifying block-pinned starting standard ownership');
            const std=await standardAt(ids,first);
-           const sl=await logs(STANDARD,[transfer],first.n+1,head.n);
+           console.log('Starting standard ownership verified');
+           const sl=await transferLogs(STANDARD,'erc721',first.n+1,head.n,valid);
            const se=sl.map(l=>({id:BigInt(l.topics[3]).toString(),from:addr(l.topics[1]),to:addr(l.topics[2]),n:Number(BigInt(l.blockNumber))}));assert(se.every(e=>valid.has(e.id)),'Unknown standard token event');
-           const ol=await logs(OG,[[single,batch]],first.n+1,head.n),oe=ogEvents(ol,allow);
+           const ol=await transferLogs(OG,'erc1155',first.n+1,head.n,allow),oe=ogEvents(ol,allow);
            const candidates=new Map([...allow].map(id=>[id,new Set([dead])]));
            for(const wallet of snapshot.wallets)for(const o of wallet.ogs){const id=String(o.id);assert(allow.has(id),'Unknown current OG');candidates.get(id).add(wallet.address.toLowerCase())}
            for(const e of oe)for(const a of [e.from,e.to])if(a!==zero)candidates.get(e.id).add(a);
+           console.log('Verifying historical OG ownership');
            const og=await ogAt(allow,candidates,first);
            let si=0,oi=0;const next={...history};
            for(const {b} of anchors){
@@ -138,6 +178,7 @@ jobs:
             const key=new Date(b.t*1000).toISOString();if(!Object.hasOwn(next,key))next[key]=ranks(std,og);
            }
            while(si<se.length)move(std,se[si++]);while(oi<oe.length)move(og,oe[oi++]);
+           console.log('Verifying replayed ending ownership independently');
            assert(same(std,await standardAt(ids,head)),'Final standard state failed independent verification');
            assert(same(og,await ogAt(allow,candidates,head)),'Final OG state failed independent verification');
            assert((await client.rpc('eth_getBlockByNumber',[hex(head.n),false])).hash===head.hash,'Finalized block hash mismatch');
