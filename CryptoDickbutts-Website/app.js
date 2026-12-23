@@ -83,6 +83,32 @@ function setupWesternPalm(){
  place();window.addEventListener('resize',place)
 }
 gremplinSprite.addEventListener('load',()=>{if(gremplinPeek)art()})
+// Slowbro (Daddy) lives behind the eastern palm. An original 54px tribute sprite.
+const slowbroSprite=new Image();slowbroSprite.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADYAAAA2CAYAAACMRWrdAAACLElEQVR4nO3YQUrFQAwG4LmDegxv48YbuHHhCbrzAnoHQcS9G8GNW72CC8WN4A2epJDHT8zMpO2kHTGBgPS1z3wvbTptShEREREREb/j8OBohznnON8KZwYVtrt9HvNzuDEVSvvQvpR0XHc4Rl0cn+xxVtic41YL7BYXyV0rJR+Dx3ULW5oB8w4eAP8GxtNOZg1mnairoLDgHIjTMki6gY2FQSBYg8mQsM271hKm7dcFDAuuwSw/RFewUnp1zGWtuf/1v1+raYXPgd0/PLWHUdFX52cqRtuegyxBNYXRF3293Jm6xUn7U7aEvX28/w1YrUA8fQlEMMq5z4PFf0LF0up8XKELCG9nVAsYn34Iw21NuyeBOVAOZf3FEcYoN5gEWiaf9TPt+xG0CgwLoAKxSzK5iwyRsMfTYUx5TclOaTgXGKJKw0XCtBs54mooCXQ5HRlWm5AaxgobLq/36d45a7f4Rq0NkNy1hjDESJjbTdvSrSkwbbSXYLQfxSYwXF9KFJ16NRimBnNZO07pmDY0rLDS9UXbXYaHBYY3bp6OJRgOCw2EKLepOBWG11UOZh3zLt1KxtMx160lMNduIQ4Lz4FqKHkPy60R+fR0RWFokBYwed25rxG1kN2bgtJWHhpodVQSL1U1UO7xRcLkCoQxTR4sl6BqqYEkLHm9lfKAlUCM2gygBaPk0kkuo6h43ocx+Hd3sGToWK1TXaI4Sq8KSp9vXXdERERERESP8QMugghebLSMUAAAAABJRU5ErkJggg=='
+let slowbroPeek=0,slowbroGoal=0,slowbroFrame=0,slowbroClock=0,slowbroHide=0
+function slowbroStep(now){
+ const dt=slowbroClock?Math.min(48,now-slowbroClock):16;slowbroClock=now
+ const d=slowbroGoal-slowbroPeek;slowbroPeek+=Math.sign(d)*Math.min(Math.abs(d),dt/(slowbroGoal?2200:2600))
+ art();if(slowbroPeek!==slowbroGoal)slowbroFrame=requestAnimationFrame(slowbroStep);else{slowbroFrame=0;slowbroClock=0}
+}
+function slowbroShow(on){
+ slowbroGoal=on?1:0
+ const b=$('eastern-palm');if(b)b.setAttribute('aria-pressed',String(on))
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){if(slowbroFrame)cancelAnimationFrame(slowbroFrame);slowbroFrame=0;slowbroClock=0;slowbroPeek=slowbroGoal;art()}
+ else if(!slowbroFrame)slowbroFrame=requestAnimationFrame(slowbroStep)
+}
+function slowbroStay(){clearTimeout(slowbroHide);slowbroShow(true)}
+function slowbroLater(ms=2400){clearTimeout(slowbroHide);slowbroHide=setTimeout(()=>slowbroShow(false),ms)}
+function setupEasternPalm(){
+ const b=document.createElement('button');b.type='button';b.id='eastern-palm';b.setAttribute('aria-label','Investigate the right coconut tree');b.setAttribute('aria-pressed','false')
+ b.style.cssText='position:absolute;right:0;z-index:2;display:block;background:transparent;border:0;border-radius:0;box-shadow:none;transform:none;padding:0;cursor:pointer;min-width:0;min-height:0;outline-offset:-4px;'
+ $('banner').append(b)
+ function place(){const c=$('art'),w=c.width,h=c.height,s=Math.min(1.4,w/335),px=c.clientWidth/w,py=c.clientHeight/h;b.hidden=w<=235;b.style.display=b.hidden?'none':'block';b.style.width=Math.ceil((5+37*s)*px)+'px';b.style.top=Math.max(0,Math.floor((h-3-47*s)*py))+'px';b.style.height=Math.ceil(33*s*py)+'px';if(b.hidden){clearTimeout(slowbroHide);slowbroShow(false)}}
+ b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'||e.pointerType==='pen')slowbroStay()});b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'||e.pointerType==='pen')slowbroLater()})
+ b.addEventListener('focus',slowbroStay);b.addEventListener('blur',()=>slowbroLater());b.addEventListener('click',()=>{slowbroStay();slowbroLater(5400)})
+ place();window.addEventListener('resize',place)
+}
+slowbroSprite.addEventListener('load',()=>{if(slowbroPeek)art()})
 function art(){
  let c=$('art'),g=c.getContext('2d'),W=c.width=Math.round(c.clientWidth/2.6),H=c.height=Math.round(c.clientHeight/2.6)
  function box(x,y,w,h,k){g.fillStyle=k;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
@@ -104,9 +130,11 @@ function art(){
  }
  // Keep the character behind the palm; integer canvas coordinates preserve the original pixels.
  if(W>235&&gremplinPeek>0&&gremplinSprite.complete&&gremplinSprite.naturalWidth===54){g.imageSmoothingEnabled=false;g.drawImage(gremplinSprite,Math.round(-54+gremplinPeek*66),H-50)}
+ // A very slow peek from the right; the existing palm is painted over the sprite.
+ if(W>235&&slowbroPeek>0&&slowbroSprite.complete&&slowbroSprite.naturalWidth===54){g.imageSmoothingEnabled=false;g.drawImage(slowbroSprite,Math.round(W-slowbroPeek*43),H-50)}
  if(W>235){tree(2,Math.min(1.4,W/335),1);tree(W-5,Math.min(1.4,W/335),-1)}
 }
-art();window.addEventListener('resize',art);setupWesternPalm()
+art();window.addEventListener('resize',art);setupWesternPalm();setupEasternPalm()
 $('logo').prepend(pic(270))
 // Sample from the entire indexed collection without replacement.
 const paradeIds=catalog.map(r=>r[0])
