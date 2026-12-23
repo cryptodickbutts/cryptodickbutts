@@ -187,3 +187,44 @@ function installFooter(){
  footer.classList.add('site-footer');footer.replaceChildren(brand,math,social);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installFooter,{once:true});else installFooter();
+
+
+// Shared Arcade navigation: applies to Collection, Studio, Census, About and Developers.
+function installArcadeNav() {
+ const nav=document.querySelector('header nav.shell');
+ if(!nav)return;
+ if(!nav.querySelector('#arcade')){
+  const link=document.createElement('a');link.id='arcade';link.href='/arcade/';link.textContent='Arcade';
+  nav.querySelector('#about')?.before(link);
+ }
+ nav.classList.add('with-arcade');
+ if(location.pathname.startsWith('/arcade/'))nav.querySelector('#arcade')?.setAttribute('aria-current','page');
+ const style=document.createElement('style');style.textContent=`
+header nav.shell.with-arcade > #arcade{display:inline-block;white-space:nowrap}
+@media(min-width:1101px){header nav.shell.with-arcade{gap:clamp(10px,1.3vw,21px)}}
+@media(max-width:1100px){
+ header nav.shell.with-arcade{grid-template-columns:repeat(12,minmax(0,1fr))}
+ header nav.shell.with-arcade #logo{grid-area:1/1/2/8}
+ header nav.shell.with-arcade > .links{grid-area:1/8/2/13}
+ header nav.shell.with-arcade > #arcade{grid-area:2/7/3/9}
+ header nav.shell.with-arcade > #about{grid-area:2/9/3/11}
+ header nav.shell.with-arcade > #developers{grid-area:2/11/3/13}
+ header nav.shell.with-arcade > a:not(#logo),header nav.shell.with-arcade > .studio{font-size:clamp(10px,2.65vw,15px)}
+ header nav.shell.with-arcade > #arcade{display:flex;align-items:center;justify-content:center;justify-self:stretch;min-width:0;min-height:44px;padding:0 1px;border-bottom:3px solid transparent;text-decoration:none}
+ header nav.shell.with-arcade > #arcade[aria-current="page"]{border-bottom-color:#ffda54;text-decoration:none}
+}
+@media(max-width:355px){
+ header nav.shell.with-arcade{grid-template-columns:repeat(6,minmax(0,1fr))}
+ header nav.shell.with-arcade #logo{grid-area:1/1/2/4}
+ header nav.shell.with-arcade > .links{grid-area:1/4/2/7}
+ header nav.shell.with-arcade > a[href="./"]:not(#logo),header nav.shell.with-arcade > a[href="/"]:not(#logo){grid-area:2/1/3/3}
+ header nav.shell.with-arcade > .studio{grid-area:2/3/3/5}
+ header nav.shell.with-arcade > #census{grid-area:2/5/3/7}
+ header nav.shell.with-arcade > #arcade{grid-area:3/1/4/3}
+ header nav.shell.with-arcade > #about{grid-area:3/3/4/5}
+ header nav.shell.with-arcade > #developers{grid-area:3/5/4/7}
+ header nav.shell.with-arcade > a:not(#logo),header nav.shell.with-arcade > .studio{font-size:12px}
+}
+`;document.head.append(style);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installArcadeNav,{once:true});else installArcadeNav();
