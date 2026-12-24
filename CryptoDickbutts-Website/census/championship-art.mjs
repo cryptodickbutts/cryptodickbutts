@@ -354,6 +354,21 @@ async function shareCard(theme,d,w,art,asOf){
  const out=await renderCertificate(theme,d,w,art,asOf,background(theme),medal(theme));
  return new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(Error('Certificate export failed')),'image/png'));
 }
+// Editable first-person X draft; co-champions are not represented as sole winners.
+export function championshipPostText(d){
+ const trait=d.qualification.match(/^Hold the most ([A-Za-z]+): (.+?) tokens\./)?.[2];
+ const subjects={
+  'The Optometrist':'@CryptoDickbutts with glasses',
+  'The Collector':'distinct @CryptoDickbutts traits',
+  'Clean Queen':'@CryptoDickbutts with 3 traits or fewer',
+  'Chaos King':'@CryptoDickbutts with 8 traits or more',
+  'Passport King':'@CryptoDickbutts Gooch Island Passports',
+  'Consul General':'matched @CryptoDickbutts and Gooch Island Passport pairs'
+ };
+ const subject=trait?trait+' @CryptoDickbutts':subjects[d.name];
+ const declaration=subject?'Let it be known that I '+(d.leaders.length>1?'am tied for holding the most ':'now hold the most ')+subject+'.':'Let it be known that I '+(d.leaders.length>1?'am a co-champion':'am the champion')+' of '+d.name+' with @CryptoDickbutts.';
+ return declaration+'\n\nHere is my official Gooch Island Championship Certificate.\n\nIn Math We Trust. 1D = 1B.\n\nhttps://cryptodickbutts.com/census/#race/'+encodeURIComponent(d.name);
+}
 export function mountChampionship(root,d,{traits,getSprite,asOf,qualification,format}){
  const theme=themeFor(d);style();
  const q=s=>root.querySelector(s);
@@ -385,10 +400,6 @@ export function mountChampionship(root,d,{traits,getSprite,asOf,qualification,fo
  function download(file){
   const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
  }
- function postText(wallet){
-  const holder=wallet.name&&wallet.name.length<=60?wallet.name:wallet.address.slice(0,6)+'…'+wallet.address.slice(-4);
-  return 'Let it be known that '+holder+(d.leaders.length>1?' is a co-champion of ':' is the champion of ')+d.name+'.\n\nIn Math We Trust. 1D = 1B.\n\n@CryptoDickbutts\nhttps://cryptodickbutts.com/census/#race/'+encodeURIComponent(d.name);
- }
  function openDraft(file,text){
   // X Web Intents do not attach image files: provide the PNG separately and open a prefilled, editable draft.
   const href='https://x.com/intent/tweet?text='+encodeURIComponent(text);
@@ -409,7 +420,7 @@ export function mountChampionship(root,d,{traits,getSprite,asOf,qualification,fo
   save.onclick=()=>{if(certificate){download(certificate);status.textContent='Certificate ready to save.'}};
   share.onclick=async()=>{
    if(!certificate)return;
-   const file=certificate,text=postText(w);
+   const file=certificate,text=championshipPostText(d);
    if(matchMedia('(pointer:coarse)').matches&&navigator.share&&navigator.canShare?.({files:[file],text})){
     try{await navigator.share({files:[file],text});return}catch(e){if(e.name==='AbortError')return}
    }
