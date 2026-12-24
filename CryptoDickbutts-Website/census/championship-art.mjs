@@ -169,7 +169,24 @@ const specifications=[
  ['The Paparazzi','Red carpet','#392d37','camera']
 ];
 export const featured=new Map(specifications.map(([name,setting,dark,key])=>[name,{name,setting,dark,key}]));
+const registryColors={
+ Skin:['#344e53','#a1c9c9','#6daba6'],Background:['#3a5161','#a9c8d6','#87acb7'],
+ Hat:['#594858','#d8bed1','#aa94b3'],Eyes:['#303e55','#acbdd6','#829ab8'],
+ Body:['#4d5140','#d4d8b6','#a6ab83'],Hand:['#57493b','#e0c6a3','#bba284'],
+ Shoes:['#3e5047','#c9d4b8','#94a98e'],Mouth:['#5b4147','#d7bac1','#b48a95'],
+ Nose:['#48505a','#c4cad2','#9ca4b7'],Butt:['#573d4d','#e0c4d4','#b7a0b5'],
+ Dick:['#434e55','#bed3d7','#94b2b8'],Special:['#48435d','#c0b7d5','#9b90b9'],
+ Collection:['#3e5161','#c6d3dc','#a2b3c0'],Passports:['#443f52','#d3c8dd','#aa9eba']
+};
+function themeFor(d){
+ if(featured.has(d.name))return featured.get(d.name);
+ const category=d.qualification.match(/^Hold the most ([A-Za-z]+):/)?.[1]||(d.metric?'Passports':'Collection');
+ const [dark,wall,floor]=registryColors[category]||registryColors.Collection;
+ return {key:'generic',name:d.name,setting:'Gooch Island championship registry',dark,wall,floor};
+}
+
 const palette={
+ generic:['#ede1c2','#b7a17b','#433d3b','#f1d07a'],
  beret:['#a2aea0','#6c7862','#435448','#dbbd83'],robot:['#4c6576','#293d4c','#112d3b','#82edc8'],
  zombie:['#94a78a','#59715c','#354d42','#d4e7b7'],flower:['#b9deab','#79996a','#41624e','#f3b1b6'],
  cowboy:['#e6b577','#bd8756','#785337','#f1cf8a'],pirate:['#8ec7ca','#936c46','#68452f','#f6d272'],
@@ -215,6 +232,7 @@ function newScene(key){
  return c;
 }
 const motifs={
+ generic:['...1...','...1...','1111111','.11111.','..111..','.11.11.','1.....1'],
  beret:['..111...','.11111..','1111111.','1111111.','.11111..'],
  robot:['.11111..','1111111.','1211121.','1111111.','.12221..','.11111..'],
  zombie:['.11111..','1111111.','1211121.','1111111.','.12211..','.11111..'],
@@ -248,6 +266,15 @@ function medal(theme){
 }
 function background(theme){
  const k=theme.key;
+ if(k==='generic'){
+  const c=createCanvas(187,88),g=c.getContext('2d'),R=(x,y,w,h,c)=>r(g,x,y,w,h,c);
+  R(0,0,187,88,theme.wall);R(0,61,187,27,theme.floor);R(0,58,187,3,theme.dark);
+  for(const x of [8,165]){R(x,0,14,61,theme.dark);R(x+3,4,8,50,'#eee6ce');R(x,0,14,5,'#dcc58f');R(x,54,14,7,'#dcc58f')}
+  R(63,7,61,32,theme.dark);R(66,10,55,26,'#e8d6a8');R(69,13,49,20,theme.floor);
+  R(87,16,13,5,theme.dark);R(92,21,3,7,theme.dark);R(87,29,13,3,theme.dark);
+  p(g,[[58,75],[129,75],[143,86],[44,86]],theme.dark);R(66,77,55,1,'#e6d5ac');
+  return {c,feet:80,cx:94};
+ }
  if(k==='alien'||k==='cigar'){
   const src=classicScene(k),c=createCanvas(187,88),g=c.getContext('2d');g.imageSmoothingEnabled=false;
   // Preserve the original coarse art, extend the floor and fit the approved scene.
@@ -260,24 +287,36 @@ function background(theme){
  return {c:newScene(k),feet:80,cx:94};
 }
 export const matchingIds=(d,w,traits)=>{
+ if(!w)return [];
  const m=d.qualification.match(/^Hold the most ([A-Za-z]+): (.+?) tokens\./);
- return !m||!w?[]:w.ids.filter(id=>{const t=traits.get(id);return t&&!t.Legendary&&t[m[1]]===m[2]}).sort((a,b)=>a-b);
+ const glasses=new Set(['Ski Goggles','Hippie','Single Lens','Potter','Designer','Clout','Swimming Goggles','Nerd','Steampunk']);
+ const match=t=>m?!t.Legendary&&t[m[1]]===m[2]:
+  d.name==='The Optometrist'?!t.Legendary&&glasses.has(t.Eyes):
+  d.name==='The Collector'?!t.Legendary:
+  d.name==='Clean Queen'?!t.Legendary&&Object.keys(t).length<=3:
+  d.name==='Chaos King'?!t.Legendary&&Object.keys(t).length>=8:
+  d.metric==='pairs';
+ return w.ids.filter(id=>{const t=traits.get(id);return t&&match(t)}).sort((a,b)=>a-b);
 };
-async function portrait(theme,id,getSprite){
+function passportIcon(){
+ const c=createCanvas(54,54),g=c.getContext('2d'),R=(x,y,w,h,col)=>r(g,x,y,w,h,col);
+ R(12,8,30,38,'#1c2330');R(14,10,26,34,'#70443e');R(16,12,22,29,'#98594b');R(17,13,2,27,'#c39263');
+ R(20,18,14,2,'#e7c57a');R(24,21,6,2,'#e7c57a');R(22,23,10,8,'#e7c57a');R(24,24,6,6,'#98594b');R(20,34,14,2,'#e7c57a');
+ R(14,44,24,2,'#ead9b8');return c;
+}
+async function portrait(theme,id,getSprite,passportOnly=false){
  const {c,feet,cx}=background(theme),g=c.getContext('2d');
- if(!id)return {c,success:false};
+ if(!id&&!passportOnly)return {c,success:false};
  try{
-  const im=new Image();im.src=await getSprite(id);await im.decode();
-  if(im.naturalWidth!==54||im.naturalHeight!==54)throw Error('Unexpected sprite size');
+  let im;
+  if(passportOnly)im=passportIcon();
+  else{im=new Image();im.src=await getSprite(id);await im.decode();if(im.naturalWidth!==54||im.naturalHeight!==54)throw Error('Unexpected sprite size')}
   const a=createCanvas(54,54),t=a.getContext('2d');t.drawImage(im,0,0);
   const d=t.getImageData(0,0,54,54).data;let l=54,top=54,rr=-1,b=-1;
   for(let y=0;y<54;y++)for(let x=0;x<54;x++)if(d[(y*54+x)*4+3]){l=Math.min(l,x);rr=Math.max(rr,x);top=Math.min(top,y);b=Math.max(b,y)}
   if(rr<l||b<top)throw Error('Empty sprite');
-  // Every source pixel occupies exactly one scene pixel. Traits never affect scale.
-  // Use the original 54px frame for horizontal alignment and ground the lowest opaque pixel.
-  g.imageSmoothingEnabled=false;
-  g.drawImage(im,Math.round(cx-27),feet-b-1);
-  return {c,success:true};
+  g.imageSmoothingEnabled=false;g.drawImage(im,Math.round(cx-27),feet-b-1);
+  return {c,im,b,success:true};
  }catch{return {c,success:false}}
 }
 function style(){
@@ -304,35 +343,19 @@ function style(){
  .race-art-status{padding:0 20px 10px;color:#66645c;font-size:12px}
  a.stamp{display:block;color:inherit;text-decoration:none}a.stamp:hover{border-color:#19191b;box-shadow:2px 2px #19191b}
  .stamp canvas.champ-featured-medal{width:54px;height:57px;image-rendering:pixelated;display:block;margin:0 auto 5px}
- @media(max-width:700px){.race-art-banner{grid-template-columns:1fr}.race-art-intro{padding:18px;gap:8px}.race-art-intro h1{font-size:32px}.race-art-medal{width:44px}.race-winner{padding:14px;gap:12px}.race-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.race-actions .btn{font-size:13px;text-align:center;padding:8px}.race-winner .race-choice{width:100%}.race-winner select{flex:1;min-width:0}}
+ @media(max-width:700px){.race-art-banner{grid-template-columns:1fr}.race-art-intro{padding:18px;gap:8px}.race-art-intro h1{font-size:32px}.race-art-medal{width:44px}.race-winner{padding:14px;gap:12px}.race-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.race-actions .btn{font-size:13px;text-align:center;padding:8px}.race-actions .race-save{grid-column:1/-1}.race-winner .race-choice{width:100%}.race-winner select{flex:1;min-width:0}}
  `;document.head.append(s);
 }
 export function decorateChampionshipMedals(root=document){
  style();for(const el of root.querySelectorAll('[data-featured-medal]')){const theme=featured.get(el.dataset.featuredMedal);if(theme){const c=medal(theme);c.className='champ-featured-medal';c.setAttribute('aria-hidden','true');el.replaceChildren(c)}}
 }
-function addText(g,s,x,y,font,color,maxWidth=900,align='left'){
- g.font=font;g.fillStyle=color;g.textAlign=align;g.textBaseline='alphabetic';g.fillText(String(s),x,y,maxWidth)
-}
-function wrap(g,s,maxWidth){let lines=[],line='';for(const word of s.split(' ')){const next=line?line+' '+word:word;if(line&&g.measureText(next).width>maxWidth){lines.push(line);line=word}else line=next}if(line)lines.push(line);return lines}
-async function shareCard(theme,d,w,c,asOf,qualification,scoreLabel){
- await document.fonts.ready;
- const out=createCanvas(1200,675),g=out.getContext('2d');g.imageSmoothingEnabled=false;g.fillStyle='#19191b';g.fillRect(0,0,1200,675);g.fillStyle='#f8f7ef';g.fillRect(10,10,1180,655);
- addText(g,'GOOCH ISLAND CENSUS',34,52,'25px J','#19191b');addText(g,d.leaders.length>1?'CO-CHAMPIONSHIP':'REIGNING CHAMPION',1166,52,'bold 17px system-ui','#19191b',380,'right');
- g.fillStyle=theme.dark;g.fillRect(24,82,404,352);g.drawImage(c,428,82,748,352);
- let y=134;g.font='42px J';for(const line of wrap(g,d.name,350)){addText(g,line,48,y,'42px J','#fff4dc',350);y+=46}
- g.font='bold 18px system-ui';for(const line of wrap(g,qualification,345)){addText(g,line,48,y+8,'bold 18px system-ui','#fff4dc',345);y+=24}
- const m=medal(theme);g.drawImage(m,48,Math.min(290,y+8),80,85);
- const short=w.address.slice(0,6)+'…'+w.address.slice(-4),holder=w.name||short;
- addText(g,d.leaders.length>1?'CO-CHAMPION':'REIGNING CHAMPION',36,480,'bold 18px system-ui','#66645c');
- addText(g,holder,36,532,'48px J','#19191b',735);
- addText(g,w.title,36,570,'bold 21px system-ui','#19191b',735);
- addText(g,String(w.scores[d.name]),1162,535,'60px J','#19191b',240,'right');addText(g,scoreLabel.toUpperCase(),1162,570,'bold 18px system-ui','#19191b',350,'right');
- g.fillStyle='#19191b';g.fillRect(36,588,1128,2);
- addText(g,'cryptodickbutts.com/census',36,628,'23px J','#19191b');addText(g,new Date(asOf).toISOString().slice(0,10),600,628,'bold 17px system-ui','#66645c',200,'center');addText(g,'1D = 1B',1162,628,'25px J','#19191b',160,'right');
- return new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(Error('Card export failed')),'image/png'));
+async function shareCard(theme,d,w,art,asOf){
+ const {renderCertificate}=await import('./championship-certificate.mjs?v=1');
+ const out=await renderCertificate(theme,d,w,art,asOf,background(theme),medal(theme));
+ return new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(Error('Certificate export failed')),'image/png'));
 }
 export function mountChampionship(root,d,{traits,getSprite,asOf,qualification,format}){
- const theme=featured.get(d.name);if(!theme)return;style();
+ const theme=themeFor(d);style();
  const q=s=>root.querySelector(s);
  root.innerHTML='';
  const card=document.createElement('div');card.className='race-art-card';
@@ -343,22 +366,58 @@ export function mountChampionship(root,d,{traits,getSprite,asOf,qualification,fo
  const scene=createCanvas(187,88);scene.className='race-art-scene';scene.setAttribute('role','img');scene.setAttribute('aria-label',theme.setting);banner.append(scene);
  const winner=document.createElement('div');winner.className='race-winner';const status=document.createElement('div');status.className='race-art-status';status.setAttribute('role','status');
  card.append(banner,winner,status);root.append(card);
- let w=d.leaders[0],seq=0,current=null,selectedId=null;
- const label=d.qualification.match(/^Hold the most [A-Za-z]+: (.+?) tokens\./)?.[1]||'Matching';
+ let w=d.leaders[0],seq=0,certificate=null;
+ 
  function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
- async function paint(id){const n=++seq;current=null;selectedId=id;const btn=q('.race-save');if(btn)btn.disabled=true;status.textContent=id?'Loading champion portrait…':'';const art=await portrait(theme,id,getSprite);if(n!==seq||!root.isConnected)return;const g=scene.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(art.c,0,0);if(art.success){current=art.c;status.textContent='';if(btn)btn.disabled=false;scene.setAttribute('aria-label',theme.setting+' featuring a qualifying Dickbutt owned by '+(w.name||w.address))}else if(id)status.textContent='Champion image unavailable. Try another portrait or refresh.'}
+ async function paint(id){
+  const n=++seq;certificate=null;const btn=q('.race-save'),share=q('.race-share');if(btn)btn.disabled=true;if(share)share.disabled=true;
+  const passportOnly=!!w&&!id&&!!d.metric;status.textContent=id||passportOnly?'Loading champion portrait…':'';
+  const art=await portrait(theme,id,getSprite,passportOnly);if(n!==seq||!root.isConnected)return;
+  const g=scene.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,187,88);g.drawImage(art.c,0,0);
+  if(!art.success){if(id)status.textContent='Champion image unavailable. Try another portrait or refresh.';return}
+  status.textContent='Preparing certificate…';scene.setAttribute('aria-label',passportOnly?'Illustrative Gooch Island Passport emblem':theme.setting+' featuring a Dickbutt owned by '+(w.name||w.address));
+  try{
+   const blob=await shareCard(theme,d,w,art,asOf);if(n!==seq||!root.isConnected)return;
+   certificate=new File([blob],d.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-championship-certificate.png',{type:'image/png'});
+   status.textContent=passportOnly?'Passport emblem (illustrative).':'';if(btn)btn.disabled=false;if(share)share.disabled=false;
+  }catch{if(n===seq&&root.isConnected)status.textContent='Could not prepare the certificate. Try refreshing or selecting another portrait.'}
+ }
+ function download(file){
+  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+ }
+ function postText(wallet){
+  const holder=wallet.name&&wallet.name.length<=60?wallet.name:wallet.address.slice(0,6)+'…'+wallet.address.slice(-4);
+  return 'Let it be known that '+holder+(d.leaders.length>1?' is a co-champion of ':' is the champion of ')+d.name+'.\n\nIn Math We Trust. 1D = 1B.\n\n@CryptoDickbutts\nhttps://cryptodickbutts.com/census/#race/'+encodeURIComponent(d.name);
+ }
+ function openDraft(file,text){
+  // X Web Intents do not attach image files: provide the PNG separately and open a prefilled, editable draft.
+  const href='https://x.com/intent/tweet?text='+encodeURIComponent(text);
+  download(file);
+  const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove();
+  status.replaceChildren(document.createTextNode('Attach the downloaded certificate to your draft. '));
+  const retry=document.createElement('a');retry.href=href;retry.target='_blank';retry.rel='noopener noreferrer';retry.textContent='Open X draft';status.append(retry);
+ }
  function update(winnerWallet){
   w=winnerWallet;winner.replaceChildren();const ids=matchingIds(d,w,traits);
   if(!w){winner.append(make('p','','No champion in this snapshot.'));paint(null);return}
   const box=make('div','race-winner-info'),ey=make('div','race-label',d.leaders.length>1?'CO-CHAMPION · '+d.leaders.length+' TIED':'REIGNING CHAMPION'),title=make('h2');
   const a=make('a','',w.name||w.address.slice(0,6)+'…'+w.address.slice(-4));a.href='#wallet/'+w.address;title.append(a);box.append(ey,title,make('div','race-title',w.title));
-  winner.append(box,make('div','race-score',format(w.scores[d.name])+' matching'));
-  const actions=make('div','race-actions'),profile=make('a','btn','View citizen profile');profile.href=a.href;
-  const save=make('button','btn gold race-save','Save championship card');save.type='button';save.disabled=true;
-  save.onclick=async()=>{if(!current)return;save.disabled=true;const selected=w,art=current;try{const b=await shareCard(theme,d,selected,art,asOf,qualification,label+' Dickbutts');const file=new File([b],d.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png',{type:'image/png'});if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file],title:d.name})}catch(e){if(e.name==='AbortError')return;download()}}else download();function download(){const url=URL.createObjectURL(b);const a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}}catch{status.textContent='Could not save the card. Please retry.'}finally{if(root.isConnected&&selected===w&&current)save.disabled=false}};
-  actions.append(profile,save);winner.append(actions);
+  winner.append(box,make('div','race-score',format(w.scores[d.name])+(d.metric==='passports'?' passports':d.metric==='pairs'?' matched pairs':d.name==='The Collector'?' distinct traits':' matching')));
+  const actions=make('div','race-actions'),profile=make('a','btn','View '+(w.count?'citizen':'wallet')+' profile');profile.href=a.href;
+  const save=make('button','btn gold race-save','Claim Championship Certificate');save.type='button';save.disabled=true;
+  const share=make('button','btn race-share','Share on X');share.type='button';share.disabled=true;
+  save.onclick=()=>{if(certificate){download(certificate);status.textContent='Certificate ready to save.'}};
+  share.onclick=async()=>{
+   if(!certificate)return;
+   const file=certificate,text=postText(w);
+   if(matchMedia('(pointer:coarse)').matches&&navigator.share&&navigator.canShare?.({files:[file],text})){
+    try{await navigator.share({files:[file],text});return}catch(e){if(e.name==='AbortError')return}
+   }
+   openDraft(file,text);
+  };
+  actions.append(save,share,profile);winner.append(actions);
   if(d.leaders.length>1){const row=make('label','race-choice','Co-champion');const select=make('select');select.setAttribute('aria-label','Choose co-champion');d.leaders.forEach((x,i)=>{const o=make('option','',x.name||x.address.slice(0,6)+'…'+x.address.slice(-4));o.value=String(i);o.selected=x.address===w.address;select.append(o)});select.onchange=()=>update(d.leaders[+select.value]);row.append(select);winner.append(row)}
-  if(ids.length>1){const row=make('label','race-choice','Portrait');const select=make('select');select.setAttribute('aria-label','Choose qualifying Dickbutt portrait');ids.forEach(id=>{const o=make('option','','#'+id);o.value=String(id);select.append(o)});select.onchange=()=>paint(+select.value);row.append(select);winner.append(row)}
+  if(ids.length>1){const row=make('label','race-choice','Portrait');const select=make('select');select.setAttribute('aria-label',d.metric==='pairs'?'Choose owned Dickbutt portrait':'Choose qualifying Dickbutt portrait');ids.forEach(id=>{const o=make('option','','#'+id);o.value=String(id);select.append(o)});select.onchange=()=>paint(+select.value);row.append(select);winner.append(row)}
   paint(ids[0]);
  }
  update(w);
