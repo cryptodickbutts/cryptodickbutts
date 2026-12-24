@@ -15,8 +15,8 @@ const ownership=Promise.all([fetch('/census/snapshot.json').then(r=>{if(!r.ok)th
   const count=ids.size+(w.ogs?.length||0),name=typeof w.name==='string'?w.name:''
   const owner={address:w.address,name,count,title:engine.titleFor(count)}
   for(const token of w.standard||[]){const id=Number(typeof token==='object'?token.id:token);if(!ids.has(id))continue
-   ownerIndex.set(id,{...owner,since:typeof token==='object'?token.since:null});ownerQuery.set(id,[w.address,name].join(' ').toLowerCase())}
-  for(const og of w.ogs||[])if(Number(og.label)===5000){ownerIndex.set(5000,{...owner,since:og.since});ownerQuery.set(5000,[w.address,name].join(' ').toLowerCase())}
+   ownerIndex.set(id,{...owner,since:typeof token==='object'?token.since:null});ownerQuery.set(id,[w.address,name,w.ensName,w.openSeaUsername].filter(Boolean).join(' ').toLowerCase())}
+  for(const og of w.ogs||[])if(Number(og.label)===5000){ownerIndex.set(5000,{...owner,since:og.since});ownerQuery.set(5000,[w.address,name,w.ensName,w.openSeaUsername].filter(Boolean).join(' ').toLowerCase())}
  }
  ownershipReady=true
  if($('q').value.trim())search()
