@@ -124,14 +124,14 @@ function wave(g,x,y,l,vertical=false){for(let j=0;j<3;j++){g.strokeStyle=j===1?G
 function corner(g,x,y,dx,dy){g.save();g.translate(x,y);g.scale(dx,dy);g.strokeStyle=GOLD;g.lineWidth=2;g.beginPath();g.moveTo(0,40);g.quadraticCurveTo(0,0,40,0);g.moveTo(0,28);g.quadraticCurveTo(10,10,28,0);g.moveTo(0,16);g.quadraticCurveTo(5,5,16,0);g.stroke();g.fillStyle=DEEP;g.beginPath();g.moveTo(0,0);g.lineTo(8,14);g.lineTo(14,8);g.closePath();g.fill();g.restore()}
 export function recognition(d){
  const m=d.qualification.match(/^Hold the most ([A-Za-z]+): (.+?) tokens\./);
- if(m)return ['In recognition for holding the most',m[2]+' Dickbutts in the universe.'];
+ if(m)return ['In recognition of holding the most',m[2]+' Dickbutts in the universe.'];
  const text={
-  'The Optometrist':['In recognition for holding the most','Dickbutts with glasses traits in the universe.'],
-  'The Collector':['In recognition for holding the most','distinct Dickbutt traits in the universe.'],
-  'Clean Queen':['In recognition for holding the most','Dickbutts with 3 traits or fewer','in the universe.'],
-  'Chaos King':['In recognition for holding the most','Dickbutts with 8 traits or more','in the universe.'],
-  'Passport King':['In recognition for holding the most','Gooch Island Passports in the universe.'],
-  'Consul General':['In recognition for holding the most','matched Dickbutt and Passport pairs','in the universe.']
+  'The Optometrist':['In recognition of holding the most','Dickbutts with glasses traits in the universe.'],
+  'The Collector':['In recognition of holding the most','distinct Dickbutt traits in the universe.'],
+  'Clean Queen':['In recognition of holding the most','Dickbutts with 3 traits or fewer','in the universe.'],
+  'Chaos King':['In recognition of holding the most','Dickbutts with 8 traits or more','in the universe.'],
+  'Passport King':['In recognition of holding the most','Gooch Island Passports in the universe.'],
+  'Consul General':['In recognition of holding the most','matched Dickbutt and Passport pairs','in the universe.']
  };return text[d.name]||['In recognition of outstanding service','to the Gooch Island Resistance.'];
 }
 function cardBackdrop(g,background,theme){
@@ -175,7 +175,7 @@ export async function renderCertificate(theme,d,w,art,asOf,background,medal){
  // An unusually long ENS name falls back to the unambiguous abbreviated address.
  g.font='20px J, monospace';const display=g.measureText(holder).width>590?short:holder;
  type(g,display,345,283,45,pixel,{max:594,min:20});
- type(g,d.leaders.length>1?'is a co-champion of':'is the champion of',345,323,29,italic);
+ type(g,d.leaders.length>1?'has jointly earned the distinguished title of':'has earned the distinguished title of',345,323,29,italic,{max:598,min:20});
  type(g,d.name,345,393,69,bold,{max:598,min:26});
  const lines=recognition(d),ys=lines.length===3?[427,457,487]:[439,471];
  lines.forEach((s,i)=>type(g,s,345,ys[i],27,regular,{max:598,min:19}));
