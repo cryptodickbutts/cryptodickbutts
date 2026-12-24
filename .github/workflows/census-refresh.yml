@@ -10,6 +10,10 @@ on:
         description: 'Refresh ENS names only (reuse last verified ownership snapshot)'
         type: boolean
         default: false
+      opensea_only:
+        description: 'Refresh OpenSea usernames only (no Alchemy queries)'
+        type: boolean
+        default: false
       recover_run_id:
         description: 'Recover a verified snapshot from a failed Census run (run ID, no Alchemy queries)'
         type: string
@@ -27,7 +31,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || vars.CENSUS_ENABLE_DAILY == 'true'
     # Avoid running privileged jobs in untrusted pull requests.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 27
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,7 +43,7 @@ jobs:
         with:
           node-version: '22'
       - name: Fetch and validate real Ethereum ownership
-        if: github.event_name != 'workflow_dispatch' || inputs.recover_run_id == ''
+        if: github.event_name != 'workflow_dispatch' || (inputs.recover_run_id == '' && inputs.opensea_only != true)
         env:
           ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }}
           CENSUS_CATALOG: CryptoDickbutts-Website/catalog.js
@@ -86,6 +90,17 @@ jobs:
           for (const file of files) fs.copyFileSync(path.join(base, file), file);
           console.log('Recovered verified Census from', snapshot.asOf, 'without Alchemy requests');
           NODE
+      - name: Enrich public OpenSea usernames (bounded, read-only)
+        env:
+          OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+          CENSUS_SNAPSHOT: CryptoDickbutts-Website/census/snapshot.json
+          CENSUS_OPENSEA_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.opensea_only == true }}
+          CENSUS_ENS_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.ens_only == true && inputs.opensea_only != true }}
+        run: |
+          if ! node census-data/opensea-enrich.mjs; then
+            if [[ "$CENSUS_OPENSEA_ONLY" == "true" ]]; then exit 1; fi
+            echo 'OpenSea enrichment unavailable; continuing with verified ownership.'
+          fi
       - name: Preserve verification artifact
         uses: actions/upload-artifact@v4
         with:
