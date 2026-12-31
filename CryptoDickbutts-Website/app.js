@@ -206,7 +206,7 @@ $('all-view').onclick=()=>availability(false)
 $('adopt-view').onclick=()=>availability(true)
 function feedStatus(){
  const age=clock()-feedTime
- const label=feedTime?'OpenSea · '+(age<60?'Updated just now':'Updated '+Math.floor(age/60)+' min ago'):''
+ const label=feedTime?(age<60?'Updated just now':'Updated '+Math.floor(age/60)+' min ago'):''
  feedNote.textContent=adoptionOnly?(feedTime?label+(failedFeed||age>1800?' · Refresh delayed':'')+' · Confirm price on OpenSea':failedFeed?'Listings unavailable. Try again shortly.':'Loading OpenSea listings…'):''
  $('adopt-count').title=label||feedNote.textContent
 }
