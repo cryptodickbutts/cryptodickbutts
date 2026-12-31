@@ -218,11 +218,25 @@ function refreshPrices(){
 }
 function detailPrice(id){
  const link=body.querySelector('.action-grid a[href^="https://opensea.io/"]')
- if(!link)return
+ if(!link||id!==opened)return
  const item=listed.get(id)
- link.textContent=item?'Adopt on OpenSea · '+ethLabel(item.wei)+' ↗':'OpenSea ↗'
- link.classList.toggle('gold',!!item)
- link.classList.toggle('adopt-link',!!item)
+ let panel=$('adoption-panel')
+ if(!item||item.end<=clock()){
+  panel?.remove()
+  return
+ }
+ if(!panel){
+  panel=document.createElement('section')
+  panel.id='adoption-panel'
+  panel.setAttribute('aria-label','Up for Adoption')
+  panel.innerHTML='<div><div class="adoption-label">UP FOR ADOPTION</div><strong></strong></div><a class="btn gold" target="_blank" rel="noopener noreferrer">Adopt on OpenSea <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19L19 5M6 5H19V18"/></svg></a>'
+  $('owner').after(panel)
+ }
+ const price=ethLabel(item.wei)
+ panel.querySelector('strong').textContent=price
+ const adopt=panel.querySelector('a')
+ adopt.href=link.href
+ adopt.setAttribute('aria-label','Adopt #'+id+' on OpenSea for '+price+' (opens in a new tab)')
 }
 function expireListings(){
  let changed=false
