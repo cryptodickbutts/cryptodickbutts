@@ -1,10 +1,11 @@
-name: Refresh Studio script integrity
+name: Sync Bananabutt cutout and Studio integrity
 on:
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -13,28 +14,63 @@ jobs:
           ref: main
         env:
           GIT_DEFAULT_HASH: sha256
-      - name: Update exact content security policy hash
+      - name: Sync the approved cutout to Studio and the download archive
+        working-directory: CryptoDickbutts-Website
         run: |
-          python - <<'PY'
-          import base64,hashlib,re
-          from pathlib import Path
-          p=Path('CryptoDickbutts-Website')
-          studio=(p/'studio.html').read_text()
-          scripts=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',studio,re.S)
-          scripts=[s for s in scripts if len(s)>1000000]
-          assert len(scripts)==1
-          script=scripts[0]
-          assert all(x in script for x in ['39x6zb.99hodp','-lak3b6.-zht5ue','2ov0sr.-9plkzd'])
-          digest=base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
-          h=p/'_headers'
-          old=h.read_text()
-          token="'sha256-39cg+xTnTeuzMpczRlV7T0Qd7XjRvSDpNKrFYTukn+8='"
-          assert old.count(token)==1
-          h.write_text(old.replace(token,"'sha256-"+digest+"'"))
-          print('New exact script hash:',digest)
-          PY
+          set -eu
+          node <<'NODE'
+          const fs = require('node:fs'), assert = require('node:assert/strict')
+          const {execFileSync} = require('node:child_process')
+          const {createHash} = require('node:crypto')
+          const hash = (data, format='hex') => createHash('sha256').update(data).digest(format)
+          const before = '43928d9f6894994407d3ea059fb3110ed83dc44a04492148a4c0b8c977910f63'
+          const after = 'd4a3de5ec0805c7b55182212b8e6f6c0f607868234978103f6111b9614c807d0'
+          const read = path => fs.readFileSync(path, 'utf8')
+          const png = JSON.parse(read('sheet5.json'))[547][0]
+          const binary = Buffer.from(png, 'base64')
+          assert.equal(hash(binary), after)
+          
+          const studio = read('studio.html'), headers = read('_headers')
+          function policy(html) {
+            const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
+              .map(m => m[1].replace(/\r\n?/g,'\n')).filter(s => s.length > 1000000)
+            assert.equal(scripts.length,1)
+            return "'sha256-" + hash(scripts[0],'base64') + "'"
+          }
+          const token = policy(studio)
+          assert.equal(headers.split(token).length,2,'Studio does not match the existing integrity hash')
+          const rowPattern = /\[547,\s*\{\s*"Legendary"\s*:\s*"Bananabutt"\s*\}\s*,\s*"data:image\/png;base64,([A-Za-z0-9+/=]+)"[^\]]*\]/g
+          const matches = [...studio.matchAll(rowPattern)]
+          assert.equal(matches.length,1,'Expected a single Bananabutt sticker')
+          const [row,old] = matches[0]
+          assert.ok([before,after].includes(hash(Buffer.from(old,'base64'))),'Unexpected Studio image')
+          let fresh = row.replace(old,png)
+          // Preserve all earlier identification keys, including the original artwork.
+          const matchKey = '"p39vp5.-4i19kz"'
+          if (!fresh.includes(matchKey)) fresh = fresh.slice(0,-1) + ', ' + matchKey + ']'
+          assert.equal(JSON.parse(fresh)[2],'data:image/png;base64,'+png)
+          const updated = studio.replace(row,fresh)
+          const zip = 'CDB-Archive.zip', entry = 'stickers/547.png'
+          const member = path => execFileSync('unzip',['-p',zip,path])
+          const oldZipHash = hash(member(entry))
+          assert.ok([before,after].includes(oldZipHash),'Unexpected archive sticker')
+          const original = hash(member('originals/547.png'))
+          if (oldZipHash !== after) {
+            const dir = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'sticker-'))
+            fs.mkdirSync(dir+'/stickers')
+            fs.writeFileSync(dir+'/'+entry,binary)
+            execFileSync('zip',['-q',process.cwd()+'/'+zip,entry],{cwd:dir})
+          }
+          execFileSync('unzip',['-tq',zip])
+          assert.equal(hash(member(entry)),after)
+          assert.equal(hash(member('originals/547.png')),original)
+          fs.writeFileSync('studio.html',updated)
+          fs.writeFileSync('_headers',headers.replace(token,policy(updated)))
+          console.log('Verified Studio, ZIP sticker, original, and Studio script integrity.')
+          NODE
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add CryptoDickbutts-Website/_headers
-          git commit -m "Refresh Studio CSP integrity hash after pixel repair"
+          git add studio.html CDB-Archive.zip _headers
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Sync the corrected #547 sticker, identification key and Studio integrity"
           git push origin HEAD:main
