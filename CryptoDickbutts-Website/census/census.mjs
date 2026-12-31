@@ -11,7 +11,7 @@ const short=a=>a.slice(0,6)+'…'+a.slice(-4);
 const name=w=>esc(w.name||short(w.address));
 const sprite=(id,cls='avatar')=>id?'<img class="'+cls+'" data-sprite="'+id+'" alt="CryptoDickbutt #'+id+'">':'<div class="'+cls+'" aria-label="No standard Dickbutt" style="display:grid;place-items:center;font:25px J">OG</div>';
 const walletSprite=w=>w.ids[0]?sprite(w.ids[0]):'<div class="avatar fallback-avatar" aria-label="'+(w.ogCount?'OG holder':'Passport holder')+'">'+(w.ogCount?'OG':'PASS')+'</div>';
-const getSprite=async(id,original=false)=>{const k=Math.floor(id/100);if(!sheetCache.has(k))sheetCache.set(k,get('/sheet'+k+'.json?v=alpha-repair-2'));const row=(await sheetCache.get(k))[id];if(!row)throw Error('Missing image');return 'data:image/png;base64,'+(original&&row[1]?row[1]:row[0])};
+const getSprite=async(id,original=false)=>{const k=Math.floor(id/100);if(!sheetCache.has(k))sheetCache.set(k,get('/sheet'+k+'.json?v=alpha-repair-547'));const row=(await sheetCache.get(k))[id];if(!row)throw Error('Missing image');return 'data:image/png;base64,'+(original&&row[1]?row[1]:row[0])};
 async function loadSprites(){for(const im of document.querySelectorAll('img[data-sprite]:not([src])')){const id=Number(im.dataset.sprite);getSprite(id,im.hasAttribute('data-original')).then(s=>{im.src=s}).catch(()=>{im.alt='CryptoDickbutt #'+id})}}
 const weeklyChange=w=>D.coverage.rank7&&w.priorRank7!=null&&w.rank!=null?w.priorRank7-w.rank:null;
 const rankChange=w=>weeklyChange(w)==null?'—':weeklyChange(w)>0?'<span class="rankdelta up">↑ '+weeklyChange(w)+'</span>':weeklyChange(w)<0?'<span class="rankdelta down">↓ '+Math.abs(weeklyChange(w))+'</span>':'—';
@@ -126,7 +126,28 @@ function drawInsignia(c,i){
   if(rank===69||rank===420){x.fillStyle='#fff';x.font='bold 7px monospace';x.fillText(rank===69?'69':'420',rank===69?11:9,19)}
  }
 }
-function route(){let hash;try{hash=decodeURIComponent(location.hash.slice(1)||'standings')}catch{hash='standings'}if(hash.startsWith('wallet/')){const w=D.wallets.find(w=>w.address.toLowerCase()===hash.slice(7).toLowerCase());if(w)user(w);else standings();}else if(hash.startsWith('race/')){const d=D.championships.find(d=>d.name===hash.slice(5)||d.legacyName===hash.slice(5));d?race(d):champs()}else if(hash.startsWith('title/')){const title=hash.slice(6);TIERS.some(([,t])=>t===title)?standings(title):titles()}else if(hash==='championships')champs();else if(hash==='titles')titles();else standings();window.scrollTo({top:0,behavior:'instant'});loadSprites()}
+let book,bookLoading
+async function showBook(hash){
+ activate('dicktionary')
+ if(!book){
+  content.innerHTML='<p role="status">Loading traits…</p>'
+  try{
+   bookLoading??=Promise.all([import('./book.mjs?v=1'),get('/census/dicktionary.json?v=1')]).then(([{makeBook},entries])=>
+    makeBook({entries,catalog,D,content,activate,name,profile,esc,sprite,loadSprites,
+     champArt:d=>'<span data-champ-medal="'+esc(d.name)+'"></span>',decorate:decorateChampionshipMedals}))
+   book=await bookLoading
+  }catch{
+   bookLoading=null
+   if(location.hash.startsWith('#dicktionary')){
+    content.innerHTML='<p role="alert">Could not load traits. <button class="btn">Try again</button></p>'
+    content.querySelector('button').onclick=route
+   }
+   return
+  }
+ }
+ if(location.hash.split('/')[0]==='#dicktionary'&&decodeURIComponent(location.hash.slice(1))===hash)book(hash)
+}
+function route(){let hash;try{hash=decodeURIComponent(location.hash.slice(1)||'standings')}catch{hash='standings'}if(hash.split('/')[0]==='dicktionary'){showBook(hash);return}if(hash.startsWith('wallet/')){const w=D.wallets.find(w=>w.address.toLowerCase()===hash.slice(7).toLowerCase());if(w)user(w);else standings();}else if(hash.startsWith('race/')){const d=D.championships.find(d=>d.name===hash.slice(5)||d.legacyName===hash.slice(5));d?race(d):champs()}else if(hash.startsWith('title/')){const title=hash.slice(6);TIERS.some(([,t])=>t===title)?standings(title):titles()}else if(hash==='championships')champs();else if(hash==='titles')titles();else standings();window.scrollTo({top:0,behavior:'instant'});loadSprites()}
 window.addEventListener('hashchange',route);route();
 
 ;import("/footer.mjs?v=2").catch(()=>{});
