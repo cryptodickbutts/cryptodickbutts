@@ -1,0 +1,1696 @@
+[
+  {
+    "category": "Eyes",
+    "name": "Red Veins",
+    "secret": true,
+    "story": "The last lookout swore he’d sleep when Gooch Island came back into view. Please stop tagging him in sunrise photos.",
+    "count": null,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Hook",
+    "secret": true,
+    "story": "The pirate held up his good hand to swear allegiance to the Resistance. Somewhere under the table, two fingers were crossed. Now we’ll never know.",
+    "count": null,
+    "reference": "Captain Hook · Peter Pan",
+    "attribution": "possible"
+  },
+  {
+    "category": "Hat",
+    "name": "Robocop",
+    "secret": true,
+    "story": "Gremplin’s mechanical constable spent eleven seconds scanning the beach for indecent exposure. Then he requested another hard drive.",
+    "count": null,
+    "reference": "RoboCop · Detroit’s mechanical lawman",
+    "attribution": "project"
+  },
+  {
+    "category": "Mouth",
+    "name": "Bubblegum",
+    "secret": true,
+    "story": "A pink bubble rose above the last lifeboat. For one glorious second, everyone thought Buddy had learned to fly.",
+    "count": null,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Nose",
+    "name": "Pinocchio",
+    "secret": true,
+    "story": "“The evacuation was orderly,” said the royal spokesman, punching a neat hole through the press tent.",
+    "count": null,
+    "reference": "Pinocchio · The nose that grows with each lie",
+    "attribution": "project"
+  },
+  {
+    "category": "Special",
+    "name": "Cat",
+    "secret": true,
+    "story": "Shiba made the boat. Buddy made the boat. The cat sat halfway through the gangway deciding whether it wanted to go out.",
+    "count": null,
+    "attribution": "project",
+    "reference": "Cool Cats · NFT project"
+  },
+  {
+    "category": "Special",
+    "name": "Jacko-Lantern",
+    "secret": true,
+    "story": "Someone carved a face in the emergency rations. By supper it had a name, a bunk and strong opinions about the captain.",
+    "count": null,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Background",
+    "name": "Denza2",
+    "secret": true,
+    "story": "The painter submitted a second horizon. Islanders prefer this one because if you squint, there’s still time to turn the boat around.",
+    "count": null,
+    "reference": "Fidenza · Tyler Hobbs · Alternate study",
+    "attribution": "possible"
+  },
+  {
+    "category": "Body",
+    "name": "Cape",
+    "secret": true,
+    "story": "Every volunteer who tried it struck the same heroic pose. Every gust of wind revealed exactly why the pose was heroic.",
+    "count": null,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Butt",
+    "name": "Hand Print",
+    "secret": true,
+    "story": "The Constitution bears a single palm print. For years the archivist believed he was holding the original. Then it got up.",
+    "count": null,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Background",
+    "name": "Buds",
+    "secret": false,
+    "story": "The last seeds out of Gooch Island travelled in a bag marked “absolutely just seeds.” Three customs officers followed the gardener home.",
+    "count": 22,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Background",
+    "name": "Denza",
+    "secret": false,
+    "story": "The royal mapmaker drew eight escape routes out of Gooch Island. Gremplin framed the originals and sent the fleet a link to the auction.",
+    "count": 8,
+    "reference": "Fidenza · Tyler Hobbs",
+    "attribution": "project"
+  },
+  {
+    "category": "Background",
+    "name": "Grassy Knoll",
+    "secret": false,
+    "story": "The official account says one Dickbutt farted. Six witnesses heard a second one from the knoll.",
+    "count": 998,
+    "reference": "The second shooter theory · Dealey Plaza",
+    "attribution": "project"
+  },
+  {
+    "category": "Background",
+    "name": "Ocean Mist",
+    "secret": false,
+    "story": "Old sailors say the island is just beyond the fog. Young sailors have started asking how much fog the old sailors budgeted for.",
+    "count": 996,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Background",
+    "name": "Picnic Day",
+    "secret": false,
+    "story": "They took the checkered cloth, the sandwiches and all four corners of the blanket. By the time anyone said “evacuation,” lunch was already at sea.",
+    "count": 1061,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Background",
+    "name": "Puls",
+    "secret": false,
+    "story": "Every square on the palace monitor lit up in time with Gremplin’s heartbeat. For six terrifying minutes the Resistance thought he was dead. Then someone wiggled the mouse.",
+    "count": 47,
+    "reference": "Pulsquares",
+    "attribution": "project"
+  },
+  {
+    "category": "Background",
+    "name": "Stone Grey",
+    "secret": false,
+    "story": "The exact shade of the palace wall where Gremplin hung his portrait, as remembered by the citizen who stole it.",
+    "count": 1036,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Background",
+    "name": "Sunset",
+    "secret": false,
+    "story": "For eleven minutes every evening, the entire fleet faces home. Even the ones who insist they like it here.",
+    "count": 1018,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Skin",
+    "name": "Alien",
+    "secret": false,
+    "story": "His cousins in the Punks Discord told him he had a million-dollar face. Then he turned around and founded a whole new collection.",
+    "count": 90,
+    "reference": "CryptoPunks · Alien",
+    "attribution": "project"
+  },
+  {
+    "category": "Skin",
+    "name": "Ape",
+    "secret": false,
+    "story": "Bought the top of the island. During the flood this turned out to be an unusually sound decision.",
+    "count": 266,
+    "reference": "CryptoPunks · Ape",
+    "attribution": "project"
+  },
+  {
+    "category": "Skin",
+    "name": "Dark",
+    "secret": false,
+    "story": "The first portraitist in exile mixed this shade from memory. His sitter, who’d been there the whole time, suggested opening a window.",
+    "count": 1398,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Skin",
+    "name": "Ghost",
+    "secret": false,
+    "story": "Still pays dues to the DAO. Has been trying to get removed from the mailing list since the funeral.",
+    "count": 38,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Skin",
+    "name": "Light",
+    "secret": false,
+    "story": "The lighthouse keeper hired a portrait painter and kept turning around every eight seconds. This is the bit he got.",
+    "count": 1442,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Skin",
+    "name": "Mid",
+    "secret": false,
+    "story": "A royal critic described the king’s complexion as “mid.” The Census kept the term. The critic took the first boat out.",
+    "count": 1400,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Skin",
+    "name": "Rainbow",
+    "secret": false,
+    "story": "At the end of this rainbow lies a little pot containing exactly one butt. The exchange rate holds.",
+    "count": 13,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Skin",
+    "name": "Robot",
+    "secret": false,
+    "story": "Asked to prove it was a citizen by selecting every square containing a butt. It’s on its fourth bus.",
+    "count": 7,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Skin",
+    "name": "Skeleton",
+    "secret": false,
+    "story": "A remarkable specimen. Science can now confirm the islanders had a funny bone exactly where everyone suspected.",
+    "count": 47,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Skin",
+    "name": "Vampire",
+    "secret": false,
+    "story": "Gremplin had to invite him into the palace. The Resistance sent him in carrying a pizza.",
+    "count": 66,
+    "reference": "Dracula · The invitation rule",
+    "attribution": "possible"
+  },
+  {
+    "category": "Skin",
+    "name": "Zombie",
+    "secret": false,
+    "story": "The only constituent to take “over my dead body” as a clear succession plan.",
+    "count": 419,
+    "reference": "CryptoPunks · Zombie",
+    "attribution": "project"
+  },
+  {
+    "category": "Body",
+    "name": "Backpack",
+    "secret": false,
+    "story": "The ferry charged extra for pets. At the dock, a very stretchy yellow dog quietly became the second shoulder strap.",
+    "count": 306,
+    "reference": "Adventure Time · Finn the Human’s green backpack",
+    "attribution": "project"
+  },
+  {
+    "category": "Body",
+    "name": "Ballerina",
+    "secret": false,
+    "story": "The Royal Ballet lost its principal dancer halfway through Swan Lake when a passing rescue boat mistook the choreography for distress.",
+    "count": 228,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Bee Wings",
+    "secret": false,
+    "story": "The hive sent one scout to pollinate a Flower. Nine months later the Census added a very complicated branch to the family tree.",
+    "count": 66,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Bikini",
+    "secret": false,
+    "story": "Smuggled out in two pieces. Reunited to thunderous applause at the first beach in exile.",
+    "count": 192,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Boxers",
+    "secret": false,
+    "story": "Official dress of the emergency council from the waist down. The minutes record exactly when someone stood up to shut a window.",
+    "count": 158,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Chest Hair",
+    "secret": false,
+    "story": "Braided into the first rope bridge between lifeboats. The donor requests that passengers cross one at a time.",
+    "count": 309,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Jumpsuit",
+    "secret": false,
+    "story": "Every prisoner had a number sewn on the back. The escape committee discovered you could just swap trousers and become somebody else’s problem.",
+    "count": 71,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Mankini",
+    "secret": false,
+    "story": "One continuous strand holds the whole arrangement together. The same engineer designed the island’s suspension bridge.",
+    "count": 13,
+    "reference": "Borat’s lime green swimsuit",
+    "attribution": "project"
+  },
+  {
+    "category": "Body",
+    "name": "Overalls",
+    "secret": false,
+    "story": "The farmer carried two tools, six seeds and a deed to land now technically classified as ocean. Still checks the forecast.",
+    "count": 204,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Pasties",
+    "secret": false,
+    "story": "Two tiny seals of royal approval. The clerk responsible for applying them has refused three promotions.",
+    "count": 27,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Peed Pants",
+    "secret": false,
+    "story": "The evacuation siren sounded at 6:03. Local tide charts show a small but measurable rise at 6:02.",
+    "count": 212,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Pox",
+    "secret": false,
+    "story": "The royal physician connected the dots and discovered a much shorter route off the island.",
+    "count": 50,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Ruffles",
+    "secret": false,
+    "story": "A single collar consumed the lace budget for the entire court. Downstairs, the curtains ended just above the windowsill.",
+    "count": 58,
+    "reference": "Prince",
+    "attribution": "project"
+  },
+  {
+    "category": "Body",
+    "name": "Sash",
+    "secret": false,
+    "story": "It used to say MISS GOOCH ISLAND. These days the same words read more like a confession.",
+    "count": 155,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Tracksuit",
+    "secret": false,
+    "story": "The national team arrived at the Games with matching tracksuits, impeccable posture and no agreed-upon sport.",
+    "count": 102,
+    "reference": "The Adidas tracksuit meme",
+    "attribution": "possible"
+  },
+  {
+    "category": "Body",
+    "name": "Trenchcoat",
+    "secret": false,
+    "story": "Gremplin outlawed public nudity. Sales soared until the first strong headwind established a legal precedent.",
+    "count": 36,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Tuxedo",
+    "secret": false,
+    "story": "The band played on as the ship went down. This gentleman kept leaning over to ask if they knew anything funkier.",
+    "count": 41,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Body",
+    "name": "Vampire Cape",
+    "secret": false,
+    "story": "The lining is embroidered with the names of every family that welcomed him in. Several have since moved without leaving an address.",
+    "count": 103,
+    "reference": "Count Dracula",
+    "attribution": "possible"
+  },
+  {
+    "category": "Eyes",
+    "name": "Alien",
+    "secret": false,
+    "story": "Can see both ends of time at once. Still walked into the glass door at the ferry terminal.",
+    "count": 115,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Blindfold",
+    "secret": false,
+    "story": "Gremplin’s guards found a red blindfold at the palace gates. Half the garrison prepared for a duel. The other half started taking requests.",
+    "count": 65,
+    "reference": "Kenshi Takahashi · Mortal Kombat / Cui Jian · A Piece of Red Cloth · 1989 Tiananmen Square protests",
+    "attribution": "possible"
+  },
+  {
+    "category": "Eyes",
+    "name": "Blue",
+    "secret": false,
+    "story": "The captain promised to sail until he saw blue. His first mate gently turned him away from the mirror.",
+    "count": 56,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Clout",
+    "secret": false,
+    "story": "A photograph in these glasses once got more votes than the entire reconstruction proposal. The DAO has asked the glasses to run again.",
+    "count": 211,
+    "reference": "Kurt Cobain · Clout goggles",
+    "attribution": "project"
+  },
+  {
+    "category": "Eyes",
+    "name": "Cyborg",
+    "secret": false,
+    "story": "The left eye streams footage straight to the palace. For three years Gremplin has watched a little piece of tape.",
+    "count": 59,
+    "reference": "The Terminator",
+    "attribution": "project"
+  },
+  {
+    "category": "Eyes",
+    "name": "Designer",
+    "secret": false,
+    "story": "Genuine, according to the man who sold six identical pairs from inside a Trenchcoat.",
+    "count": 122,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Eyelashes",
+    "secret": false,
+    "story": "The first distress signal sent across the bay by flirtation. Three fishing boats and a married man responded.",
+    "count": 135,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Gas Mask",
+    "secret": false,
+    "story": "The only islander who read the seating chart before boarding the boat with Gassy.",
+    "count": 35,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Googly",
+    "secret": false,
+    "story": "One eye kept watch for land. The other followed a single pea around the dinner plate for the entire crossing.",
+    "count": 182,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Green",
+    "secret": false,
+    "story": "The king promised greener pastures. His optician handled the rest.",
+    "count": 116,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Heart",
+    "secret": false,
+    "story": "First observed across a crowded lifeboat. By the third week the couple had agreed to see other lifeboats.",
+    "count": 207,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Hippie",
+    "secret": false,
+    "story": "Saw peace, love and the interconnectedness of all things. Also saw who took the Baggie.",
+    "count": 293,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Mascara",
+    "secret": false,
+    "story": "The ship’s log gives two dates for the fall of Gooch Island. The black streak down the page tells us which one to believe.",
+    "count": 108,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Masquerade",
+    "secret": false,
+    "story": "Everyone at the ball wore a mask. The palace photographer, familiar with the species, took a second picture from behind.",
+    "count": 115,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Nerd",
+    "secret": false,
+    "story": "Corrected Gremplin’s spelling on a wanted poster. The revised edition includes a much better likeness.",
+    "count": 249,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Potter",
+    "secret": false,
+    "story": "The sorting hat took one look beneath the robes and founded a fifth house.",
+    "count": 237,
+    "reference": "Harry Potter’s round glasses",
+    "attribution": "project"
+  },
+  {
+    "category": "Eyes",
+    "name": "Single Lens",
+    "secret": false,
+    "story": "Two eyes sharing one window. A useful early experiment in communal ownership, until somebody sneezed.",
+    "count": 263,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Ski Goggles",
+    "secret": false,
+    "story": "The minister of tourism spent the entire winter waiting for snow. His expense report suggests the après-ski went ahead.",
+    "count": 359,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Skull Mask",
+    "secret": false,
+    "story": "Bought it to frighten Skeleton. Skeleton asked where he’d found the photograph of his mother.",
+    "count": 12,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Steampunk",
+    "secret": false,
+    "story": "Turn the brass dial clockwise to see the future. Turn it back quickly if you’ve grown attached to the island.",
+    "count": 170,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Swimming Goggles",
+    "secret": false,
+    "story": "The only witness who can identify what actually brushed against everyone’s leg during the crossing.",
+    "count": 336,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Third Eye",
+    "secret": false,
+    "story": "Opened during meditation and immediately spotted the missing pencil tucked behind an ear.",
+    "count": 7,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "Welding Mask",
+    "secret": false,
+    "story": "Lifted briefly to kiss the hull of the last rescue boat. A tiny pair of lips remains permanently attached to the bow.",
+    "count": 50,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "White",
+    "secret": false,
+    "story": "The whites of their eyes were the agreed signal to fire. The Cannon crew politely requests a more specific signal.",
+    "count": 29,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Eyes",
+    "name": "White Mask",
+    "secret": false,
+    "story": "The anonymous author of the Resistance manifesto forgot to remove the little laundry tag with his full name on it.",
+    "count": 6,
+    "reference": "Michael Myers · Halloween",
+    "attribution": "possible"
+  },
+  {
+    "category": "Nose",
+    "name": "Pierced",
+    "secret": false,
+    "story": "The bell at the end of the pier went missing. Somewhere in the crowd a citizen sneezed and the ferry departed.",
+    "count": 165,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Nose",
+    "name": "Piggy",
+    "secret": false,
+    "story": "Can detect a truffle six feet beneath the sand. Located the royal emergency ham in four seconds flat.",
+    "count": 43,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Nose",
+    "name": "Squid",
+    "secret": false,
+    "story": "The royal secretary ran out of ink halfway through the surrender. Someone handed him a pepper shaker.",
+    "count": 108,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Shoes",
+    "name": "Basketball",
+    "secret": false,
+    "story": "The final score was 2–0. Retrieving the ball from the peach basket took the rest of the afternoon.",
+    "count": 189,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Shoes",
+    "name": "Bunny Slippers",
+    "secret": false,
+    "story": "Woke up to a revolution, checked the time and decided this was as dressed as the revolution was getting.",
+    "count": 51,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Shoes",
+    "name": "Carpet",
+    "secret": false,
+    "story": "Three wishes, and his first was for a carpet that could fly. He spent the other two trying to parallel park it.",
+    "count": 12,
+    "reference": "The magic carpet · Aladdin",
+    "attribution": "project"
+  },
+  {
+    "category": "Shoes",
+    "name": "Chucks",
+    "secret": false,
+    "story": "Two names written inside, both Chuck. The quartermaster is prepared to call this one solved.",
+    "count": 361,
+    "reference": "Converse Chuck Taylor All Stars",
+    "attribution": "project"
+  },
+  {
+    "category": "Shoes",
+    "name": "Gym Socks",
+    "secret": false,
+    "story": "Hung from the mast as a flag of surrender. The enemy surrendered first.",
+    "count": 348,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Shoes",
+    "name": "Knight",
+    "secret": false,
+    "story": "The shiny armor stops exactly where the island’s most pressing tactical vulnerability begins.",
+    "count": 288,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Shoes",
+    "name": "Pegleg",
+    "secret": false,
+    "story": "Every step on the empty ship sounded like someone knocking. A very polite Ghost kept saying come in.",
+    "count": 52,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Shoes",
+    "name": "Rocket",
+    "secret": false,
+    "story": "Reached escape velocity just as the captain finished explaining that “all aboard” was an invitation.",
+    "count": 36,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Shoes",
+    "name": "Rollerskates",
+    "secret": false,
+    "story": "The deck tilted east. For a brief moment the entire west wing of the government was in opposition.",
+    "count": 194,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Shoes",
+    "name": "Roman Sandals",
+    "secret": false,
+    "story": "All roads led to Rome. On Gooch Island both roads also went past the same guy selling Pickles.",
+    "count": 432,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Shoes",
+    "name": "Socks & Sandals",
+    "secret": false,
+    "story": "The first father to step onto the new beach stood exactly like this, hands on hips, already pricing out a deck.",
+    "count": 102,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Shoes",
+    "name": "Trainers",
+    "secret": false,
+    "story": "The Resistance trained for a marathon. When the palace gates opened, the king was caught in about twelve yards.",
+    "count": 307,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Butt",
+    "name": "Gassy",
+    "secret": false,
+    "story": "On calm days the crew lowered the sail, served beans and respectfully pointed the admiral toward home.",
+    "count": 70,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Butt",
+    "name": "Reddish",
+    "secret": false,
+    "story": "Forensic evidence places this citizen on the sunny side of the lifeboat for the entire voyage.",
+    "count": 144,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Butt",
+    "name": "Wounded",
+    "secret": false,
+    "story": "Asked if the scar came from the Battle of Gooch Island, the veteran nods solemnly. The folding chair has its own account.",
+    "count": 475,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Cannon",
+    "secret": false,
+    "story": "The admiral shouted “Fire at will.” Will, who’d been standing directly behind him, is seeking clarification through counsel.",
+    "count": 263,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Carrot",
+    "secret": false,
+    "story": "The first peace talks with the Bunny delegation went very well until the host turned around to pull out a chair.",
+    "count": 181,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Chicken",
+    "secret": false,
+    "story": "Settled one of biology’s oldest questions. The Dickbutt came first, followed by a noise nobody at breakfast will ever forget.",
+    "count": 135,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Dynamite",
+    "secret": false,
+    "story": "One short fuse away from making the Grassy Knoll theory considerably more persuasive.",
+    "count": 175,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Elephant Trunk",
+    "secret": false,
+    "story": "An elephant never forgets. This one remembers every cold toilet seat on Gooch Island.",
+    "count": 203,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Flame",
+    "secret": false,
+    "story": "Carried the Olympic fire all the way to the stadium. Lighting the cauldron required a stepladder and a considerable leap of faith.",
+    "count": 82,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Flower",
+    "secret": false,
+    "story": "The bees found him on Tuesday. By Friday he’d taken a room indoors under an assumed name.",
+    "count": 239,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Fox",
+    "secret": false,
+    "story": "The hounds chased him for miles. Then he sat down and the scent disappeared.",
+    "count": 77,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Fuse",
+    "secret": false,
+    "story": "A tiny note from the manufacturer reads “For external use only.” The rest of the instructions are uncomfortably warm.",
+    "count": 236,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Mushroom",
+    "secret": false,
+    "story": "The island mycologist spent years trying to establish whether it was edible. His wife would appreciate it if people stopped asking.",
+    "count": 66,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Oh Canada",
+    "secret": false,
+    "story": "At the first note of the anthem every Canadian stood up. The delegation asks that we leave it there.",
+    "count": 42,
+    "reference": "O Canada · The Canadian national anthem",
+    "attribution": "project"
+  },
+  {
+    "category": "Dick",
+    "name": "Old Sock",
+    "secret": false,
+    "story": "A message in a bottle washed ashore asking whether anyone had found the other one. Nobody has the heart to write back.",
+    "count": 240,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Pierced",
+    "secret": false,
+    "story": "One small ring, one regrettable evening, and a lifetime of being waved aside at airport security.",
+    "count": 169,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Purpy",
+    "secret": false,
+    "story": "The royal dyer swore the color would wash out. His descendants still receive a small invoice every spring.",
+    "count": 23,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Rocket",
+    "secret": false,
+    "story": "The countdown reached two before mission control realized the astronaut was facing the wrong way.",
+    "count": 175,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Scorpion",
+    "secret": false,
+    "story": "Crossed the bay on a frog’s back. Both parties agreed halfway across that the seating arrangement was doing wonders for trust.",
+    "count": 83,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Spidey",
+    "secret": false,
+    "story": "With great power comes the awful realization that you’ve just moored the entire ferry to your ass.",
+    "count": 9,
+    "reference": "Spider-Man · Marvel",
+    "attribution": "project"
+  },
+  {
+    "category": "Dick",
+    "name": "Tentacle",
+    "secret": false,
+    "story": "The first thing over the side of the rescue boat. Also the last thing to let go of the island.",
+    "count": 38,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Dick",
+    "name": "Umbrella",
+    "secret": false,
+    "story": "Opens automatically at the first sign of rain. The weather service now issues a separate warning for crowded sidewalks.",
+    "count": 188,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Baggie",
+    "secret": false,
+    "story": "Exhibit A vanished between the police station and the courthouse. In related news, the jury ordered eleven pizzas.",
+    "count": 5,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Boxing Glove",
+    "secret": false,
+    "story": "The reigning champion has one punch. Everyone knows which hand it’s coming from. Nobody knows how to shake it after the fight.",
+    "count": 252,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Camera",
+    "secret": false,
+    "story": "Surviving footage of the evacuation begins with six seconds of pure terror followed by forty minutes of the cameraman’s chin.",
+    "count": 130,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Cardboard Sign",
+    "secret": false,
+    "story": "The ferry off Gooch Island was free. Then someone tried to mint a boarding pass.",
+    "count": 12,
+    "reference": "“Got Milk?” ad campaign · “Got ETH?” parody",
+    "attribution": "project"
+  },
+  {
+    "category": "Hand",
+    "name": "Flag",
+    "secret": false,
+    "story": "The seamstress left room for a new star every time the fleet found land. So far she’s mostly been taking in the hem.",
+    "count": 113,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Flamethrower",
+    "secret": false,
+    "story": "A gift from the palace for winning the annual sandcastle contest. Nobody won the following year’s ice sculpture contest.",
+    "count": 50,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Flowers",
+    "secret": false,
+    "story": "Arrived at the dock to apologize. Kept the flowers alive in a cup of drinking water all the way across.",
+    "count": 180,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Gavel",
+    "secret": false,
+    "story": "The first meeting of the DAO came to order when the chairman discovered the table was hollow and full of rum.",
+    "count": 130,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Hero's Sword",
+    "secret": false,
+    "story": "The sword has spent the entire voyage waiting for a boy in a green hat. They must have put him on the other boat.",
+    "count": 24,
+    "reference": "Master Sword · The Legend of Zelda",
+    "attribution": "project"
+  },
+  {
+    "category": "Hand",
+    "name": "Keyboard",
+    "secret": false,
+    "story": "The revolution began with a single keystroke. The next forty messages asked to be removed from the group chat.",
+    "count": 119,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Lifesaver",
+    "secret": false,
+    "story": "One seat remained on the last boat. The strongest swimmer gave it away, slipped this on and asked which way.",
+    "count": 97,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Lollipop",
+    "secret": false,
+    "story": "A royal bribe intended to silence a witness. The deposition resumed, slightly stickier, twenty-three minutes later.",
+    "count": 52,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Luggage",
+    "secret": false,
+    "story": "Lost on a direct crossing with one boat and no stops. Somehow beat its owner to baggage claim.",
+    "count": 81,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Megaphone",
+    "secret": false,
+    "story": "“REMAIN CALM,” he whispered, discovering the volume knob about a second after everybody else.",
+    "count": 148,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Pencil",
+    "secret": false,
+    "story": "Somebody asked what could possibly be worth cutting down a whole tree to draw. About six strokes in, the committee asked for its paper back.",
+    "count": 64,
+    "reference": "K.C. Green’s original Dickbutt cartoon, “Tree. You’ve Been Good to Us”",
+    "attribution": "possible"
+  },
+  {
+    "category": "Hand",
+    "name": "Pickle",
+    "secret": false,
+    "story": "The scientist said he’d do anything to get out of family therapy. His appointment is in ten minutes and someone’s already opened the jar.",
+    "count": 34,
+    "reference": "Pickle Rick · Rick and Morty",
+    "attribution": "possible"
+  },
+  {
+    "category": "Hand",
+    "name": "Scythe",
+    "secret": false,
+    "story": "Death came to collect the last soul on Gooch Island. Ghost had given him a forwarding address.",
+    "count": 133,
+    "reference": "The Grim Reaper",
+    "attribution": "project"
+  },
+  {
+    "category": "Hand",
+    "name": "Skateboard",
+    "secret": false,
+    "story": "Gremplin put spikes on every public bench. Within days someone had landed a kickflip over the entire monarchy.",
+    "count": 115,
+    "reference": "Bart Simpson · The Simpsons",
+    "attribution": "possible"
+  },
+  {
+    "category": "Hand",
+    "name": "Spiked Club",
+    "secret": false,
+    "story": "The island’s oldest negotiating tool. The handle is worn smooth where generations of diplomats have nervously changed hands.",
+    "count": 126,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Torch",
+    "secret": false,
+    "story": "The Resistance passed a single flame from boat to boat. At the far end of the fleet somebody finally lit his Cigar.",
+    "count": 185,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Trident",
+    "secret": false,
+    "story": "The ocean returned the weapon with a small note from its owner asking people to stop using it to roast sausages.",
+    "count": 33,
+    "reference": "Poseidon · Greek mythology",
+    "attribution": "possible"
+  },
+  {
+    "category": "Hand",
+    "name": "Wine",
+    "secret": false,
+    "story": "An excellent vintage. Notes of salt, oak and the unmistakable panic of a man drinking the evidence.",
+    "count": 169,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hand",
+    "name": "Wizard's Staff",
+    "secret": false,
+    "story": "The wizard parted the ocean. The captain asked him to put it back as the boat was already halfway across.",
+    "count": 22,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Afro",
+    "secret": false,
+    "story": "The last three birds to leave Gooch Island travelled first class. Their host discovered the nest somewhere around breakfast.",
+    "count": 130,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Antennae",
+    "secret": false,
+    "story": "Picks up every royal broadcast and, on a clear night, the king rehearsing them in the bath.",
+    "count": 32,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Army",
+    "secret": false,
+    "story": "The army of Gooch Island consisted of one citizen and a mirror. At inspection the general always found the other fellow slouching.",
+    "count": 71,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Balaclava",
+    "secret": false,
+    "story": "The bank robber escaped with one butt. The teller counted the drawer twice and insisted it still balanced.",
+    "count": 51,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Beret",
+    "secret": false,
+    "story": "To identify dissidents, Evil King Gremplin ordered all artists to wear red berets. By morning the entire island was wearing one.",
+    "count": 137,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Birthday Hat",
+    "secret": false,
+    "story": "Nobody could agree on the precise moment of birth. The party started at mint and got slightly out of hand at reveal.",
+    "count": 92,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Bonnet",
+    "secret": false,
+    "story": "Grandmother tucked the Resistance codes into the lining. Nobody searched her, although three guards got their cheeks pinched.",
+    "count": 70,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Bowl Cut",
+    "secret": false,
+    "story": "The barber took the only bowl on the lifeboat. Soup was served in shifts around a deeply embarrassed customer.",
+    "count": 127,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Bunny",
+    "secret": false,
+    "story": "An excellent disguise until the magician reached into his hat and felt a second pair of hands reaching back.",
+    "count": 87,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Buns",
+    "secret": false,
+    "story": "Gremplin tore apart the entire fleet looking for the Resistance plans. They were in the left bun. The right one held a smaller, much more flattering plan for his funeral.",
+    "count": 139,
+    "reference": "Princess Leia Organa · Star Wars",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Candle",
+    "secret": false,
+    "story": "One citizen stood watch by the light of his own head. Every hour the ceiling got a little farther away.",
+    "count": 43,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Captain",
+    "secret": false,
+    "story": "Went down with the ship as tradition demands. Walked back up the beach as the tide permitted.",
+    "count": 116,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Cat",
+    "secret": false,
+    "story": "These ears can hear a tin opening three boats away and absolutely nothing when called by name.",
+    "count": 18,
+    "attribution": "project",
+    "reference": "Cool Cats · NFT project"
+  },
+  {
+    "category": "Hat",
+    "name": "Cowboy",
+    "secret": false,
+    "story": "Rode into the sunset on the island’s last horse. Came back at low tide to see if anybody had a towel.",
+    "count": 98,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Cute Ears",
+    "secret": false,
+    "story": "The king’s spies listened at every door. People kept interrupting their surveillance to ask who was a good boy.",
+    "count": 133,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Detective",
+    "secret": false,
+    "story": "Spent years investigating the disappearance of Gooch Island. His first clue was that everybody kept pointing in the same direction.",
+    "count": 81,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Dino",
+    "secret": false,
+    "story": "Survived one mass extinction and had a bad feeling about the way Gremplin was looking at the sky.",
+    "count": 20,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Exposed Brain",
+    "secret": false,
+    "story": "At last, a transparent government. Voters watched their representative think about lunch for six consecutive hours.",
+    "count": 57,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Fez",
+    "secret": false,
+    "story": "The fez survived the voyage upright. Its wearer spent most of it at a very different angle.",
+    "count": 107,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Franky",
+    "secret": false,
+    "story": "The doctor used parts from six islanders and accidentally created a quorum.",
+    "count": 29,
+    "reference": "Frankenstein’s monster",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Fur Hat",
+    "secret": false,
+    "story": "Brought to the tropics by a citizen who read “crypto winter” and packed accordingly.",
+    "count": 81,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Hero",
+    "secret": false,
+    "story": "It’s dangerous to go alone. Nevertheless, across all 5,200 Dickbutts, not one Hero managed to bring the Hero’s Sword.",
+    "count": 82,
+    "reference": "Link · The Legend of Zelda",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Horns",
+    "secret": false,
+    "story": "The palace blamed the devil for everything. He attended one budget meeting and asked to have his name taken off the project.",
+    "count": 43,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Jester",
+    "secret": false,
+    "story": "The only courtier allowed to call Gremplin an ass. His understudy had the far more dangerous job of explaining the jokes.",
+    "count": 137,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Karen",
+    "secret": false,
+    "story": "Asked to speak to whoever was in charge of the decentralized autonomous organization. The call is still being transferred.",
+    "count": 88,
+    "reference": "The “speak to the manager” haircut",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Leeloo",
+    "secret": false,
+    "story": "She presented her multipass at the dock. The ferry clerk punched it once, twice, then a third time just to hear her say it again.",
+    "count": 35,
+    "reference": "Leeloo · The Fifth Element",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Long Hair",
+    "secret": false,
+    "story": "Braided into a ladder during the siege. Halfway up, the Resistance learned a great deal about split ends.",
+    "count": 143,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Marge",
+    "secret": false,
+    "story": "The very tip of that blue beehive was the last thing visible from shore. The disappointed groan carried another six nautical miles.",
+    "count": 84,
+    "reference": "Marge Simpson · The Simpsons",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Miner",
+    "secret": false,
+    "story": "Dug for ether until the Merge. Now gives guided tours of a very expensive hole.",
+    "count": 48,
+    "reference": "Ethereum’s proof-of-work origins",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Mohawk",
+    "secret": false,
+    "story": "The barber left one strip down the middle in honor of the last road out of town.",
+    "count": 91,
+    "reference": "CryptoPunks · Rainbow mohawk",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Mullet",
+    "secret": false,
+    "story": "The passport photo shows a respectable civil servant. The security footage tells a much richer story.",
+    "count": 76,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Ogre",
+    "secret": false,
+    "story": "Had a beautiful little swamp all to himself. Then five thousand refugees turned up with a zoning proposal.",
+    "count": 65,
+    "reference": "Shrek · DreamWorks",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Party Hat",
+    "secret": false,
+    "story": "The children pulled a Christmas cracker. One got a blue paper crown. The other got a snack. Twenty years later, only one of them still brings this up.",
+    "count": 2,
+    "reference": "Blue partyhat · RuneScape",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Pharaoh",
+    "secret": false,
+    "story": "Planned to take his entire collection into the afterlife. The embalmer politely suggested a second pyramid.",
+    "count": 4,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Pirate",
+    "secret": false,
+    "story": "The treasure map bears an X exactly where the captain sat down while the ink was still wet.",
+    "count": 27,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Plant",
+    "secret": false,
+    "story": "The first piece of Gooch Island to put down roots overseas. Its gardener still whispers the old street names while watering it.",
+    "count": 32,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Poop",
+    "secret": false,
+    "story": "A clerical error put it under Hats. The clerk has offered to move it if anyone can lend him a shovel.",
+    "count": 46,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Robinhood",
+    "secret": false,
+    "story": "Stole from the rich and gave to the poor. At 1D = 1B, the accounting took about a minute.",
+    "count": 48,
+    "reference": "Robin Hood",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Sanchez",
+    "secret": false,
+    "story": "He found a universe where Gooch Island never fell. Then he noticed the little empty spot at the foot of his bed and went back for Buddy.",
+    "count": 34,
+    "reference": "Rick Sanchez · Rick and Morty · Rick Hair",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Santa",
+    "secret": false,
+    "story": "The naughty list survived the evacuation. The nice list was small enough to memorize.",
+    "count": 95,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Siren",
+    "secret": false,
+    "story": "The emergency warning system worked beautifully until the man wearing it ran in the opposite direction.",
+    "count": 58,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Sombrero",
+    "secret": false,
+    "story": "Three families sheltered beneath the brim during the crossing. Two still send rent.",
+    "count": 142,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Straw Hat",
+    "secret": false,
+    "story": "He promised to return the hat once he became a great pirate. So far he’s stolen one boat, liberated fourteen sandwiches and accidentally founded a navy.",
+    "count": 139,
+    "reference": "Monkey D. Luffy · One Piece",
+    "attribution": "project"
+  },
+  {
+    "category": "Hat",
+    "name": "Strawberry",
+    "secret": false,
+    "story": "The king offered a bounty for the head of the Resistance. A short-sighted gardener claimed it with a jar of jam.",
+    "count": 15,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Swimming Cap",
+    "secret": false,
+    "story": "Shaved four seconds off the channel crossing and another six by leaving the royal silver behind.",
+    "count": 136,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Tinfoil",
+    "secret": false,
+    "story": "Said the palace was listening through the Antennae. We owe this citizen an apology.",
+    "count": 22,
+    "reference": "The tin foil hat conspiracy meme",
+    "attribution": "possible"
+  },
+  {
+    "category": "Hat",
+    "name": "Toque",
+    "secret": false,
+    "story": "Knitted by the Canadian delegation during the anthem. They’d already seen what happened when they stood up.",
+    "count": 130,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Trucker",
+    "secret": false,
+    "story": "The ferry was full, so he backed the truck onto it beeping all the way. Somehow that worked.",
+    "count": 114,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Unicorn",
+    "secret": false,
+    "story": "The Census counted one. The horn cast a second shadow and briefly caused a constitutional crisis.",
+    "count": 12,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Visor",
+    "secret": false,
+    "story": "The royal accountant could spot a rounding error at fifty paces. He spent the entire reign looking for one in 1D = 1B.",
+    "count": 31,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Witch",
+    "secret": false,
+    "story": "The king ordered her thrown into the sea to see if she floated. She did, then charged the royal family for passage.",
+    "count": 25,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Hat",
+    "name": "Your Future",
+    "secret": false,
+    "story": "At the top he posted a screenshot of his portfolio and wrote “generational wealth.” When it hit zero, his manager handed him this hat. His first customer paid in exact change. He called it a liquidity event.",
+    "count": 116,
+    "reference": "McDonald’s · The crypto bear market meme",
+    "attribution": "project"
+  },
+  {
+    "category": "Mouth",
+    "name": "Cigar",
+    "secret": false,
+    "story": "The last match on the last boat was reserved for a distress signal. In fairness, the smoke was visible for miles.",
+    "count": 425,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Mouth",
+    "name": "Clown",
+    "secret": false,
+    "story": "The makeup stayed on through the fall of the kingdom. It took a letter from home to wash it off.",
+    "count": 107,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Mouth",
+    "name": "Drool",
+    "secret": false,
+    "story": "The first freshwater source discovered on the voyage. The second was greeted with considerably more enthusiasm.",
+    "count": 317,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Mouth",
+    "name": "Pierced",
+    "secret": false,
+    "story": "The Resistance courier swore his lips were sealed. A small metal ring suggests the palace checked.",
+    "count": 280,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Special",
+    "name": "Buddy",
+    "secret": false,
+    "story": "On the manifest, under “relationship to passenger,” someone wrote “the entire reason I went back.”",
+    "count": 99,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Special",
+    "name": "Shiba",
+    "secret": false,
+    "story": "The fleet followed Shiba for three days believing he could smell land. He could smell the sandwich in the lead boat.",
+    "count": 48,
+    "reference": "Dogecoin · Shiba Inu",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Bananabutt",
+    "secret": false,
+    "story": "At the dock, the customs officer asked if he was bringing any fruit onto the island. It was the first time anyone had ever asked him a philosophical question.",
+    "count": 1,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Legendary",
+    "name": "Butt De Kooning",
+    "secret": false,
+    "story": "Critics spent an hour debating which way up to hang the work. The work eventually told them.",
+    "count": 1,
+    "reference": "Willem de Kooning · Abstract expressionism",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Cryptoad Dickbutt",
+    "secret": false,
+    "story": "An amphibious envoy arrived from the swamp bearing a message from Gremplin. The Resistance made him wipe his feet and read it backwards.",
+    "count": 1,
+    "reference": "Gremplin, creator of CrypToadz",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Dicka Lisa",
+    "secret": false,
+    "story": "For centuries they wondered what made her smile. The museum has declined to exhibit the reverse of the painting.",
+    "count": 1,
+    "reference": "Mona Lisa by Leonardo da Vinci",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Dickasus",
+    "secret": false,
+    "story": "The evacuation’s only nonstop flight. Passengers on the upper deck were urged to look ahead and those below to look out.",
+    "count": 1,
+    "reference": "Pegasus · Greek mythology",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Dickfits",
+    "secret": false,
+    "story": "The royal archivist asked #855 for a statement. After a long silence, he turned the page and wrote “declined to comment.”",
+    "count": 1,
+    "attribution": "unidentified"
+  },
+  {
+    "category": "Legendary",
+    "name": "Dickpet",
+    "secret": false,
+    "story": "Fed, bathed and tucked in on the eve of the evacuation. Woke up five years later to a small blinking envelope and 1,846 missed meals.",
+    "count": 1,
+    "reference": "Tamagotchi · Virtual pets",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Dixty Nine",
+    "secret": false,
+    "story": "The only citizen whose immigration paperwork reads exactly the same from either side of the desk.",
+    "count": 1,
+    "reference": "69. Nice.",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Dotbutt",
+    "secret": false,
+    "story": "A pointillist spent the entire siege applying the finishing touch. The archivist sneezed. They’re still looking for it.",
+    "count": 1,
+    "reference": "Damien Hirst · Spot Paintings",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Lady Libutty",
+    "secret": false,
+    "story": "Give me your tired, your poor, your huddled asses. The inscription gets smaller halfway down because the sculptor ran out of pedestal.",
+    "count": 1,
+    "reference": "Statue of Liberty · New York Harbor",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Paris",
+    "secret": false,
+    "story": "The island’s most famous socialite took one look at the burning palace and delivered a two-word weather report.",
+    "count": 1,
+    "reference": "Paris Hilton",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Prototype",
+    "secret": false,
+    "story": "The first sketch came with a little arrow and a question mark. Every subsequent generation has inherited the answer.",
+    "count": 1,
+    "reference": "K.C. Green · The original Dick Butt cartoon",
+    "attribution": "possible"
+  },
+  {
+    "category": "Legendary",
+    "name": "Spider-butt",
+    "secret": false,
+    "story": "The island newspaper offered a fortune for a photograph. The only photographer with the right angle was stuck to the ceiling.",
+    "count": 1,
+    "reference": "Spider-Man · Marvel",
+    "attribution": "project"
+  },
+  {
+    "category": "Legendary",
+    "name": "Telebutty",
+    "secret": false,
+    "story": "For years the screen showed nothing but static. Then, one Sunday morning, a familiar beach appeared for half a second.",
+    "count": 1,
+    "reference": "Teletubbies",
+    "attribution": "project"
+  }
+]
