@@ -1,0 +1,61 @@
+.tabs{flex-wrap:wrap;row-gap:0}
+.bookhead,.pager,.tally,.filters,.switch,.leaders a{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bookhead h2{font-size:clamp(38px,5vw,64px)}
+#book button,#book input,#book select{background:white;border:2px solid var(--ink);border-radius:6px;font-size:15px;font-weight:bold;padding:11px 14px}
+#book button:hover{background:var(--gold)}
+#book button[aria-pressed=true]{background:var(--ink);color:white}
+.switch{justify-content:start;margin:14px 0 22px;gap:6px}
+.source,.note,#number{color:#605f59;font-size:14px;line-height:1.5;margin:14px 0}
+.shelf{display:grid;grid-template-columns:1fr minmax(330px,32%);gap:26px;align-items:start}
+.directory{min-width:0}
+#book input{min-width:0;flex:1;font-weight:400}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:14px}
+.tile,#entry{border-radius:8px;border:2px solid var(--ink);background:white;overflow:hidden}
+.tile{padding:13px 4px;text-align:center}
+.tile:hover,.tile[aria-current=true]{background:var(--gold);box-shadow:3px 3px var(--ink);text-decoration:none}
+.mini,.portrait{display:block;width:96px;height:96px;margin:0 auto 9px;border-radius:4px}
+.tile h3{line-height:1;margin-bottom:6px;font-size:25px}
+.tile small,.leaders small,.pager small,#number{font:700 12px monospace;letter-spacing:.04em;text-transform:uppercase}
+#entry{position:sticky;top:12px;box-shadow:4px 4px var(--ink);max-height:calc(100dvh - 24px);overflow:auto}
+.cover{background:#ffdf69;border-bottom:2px solid;padding:12px}
+#book .pager button{font:24px J;background:transparent;border:0;padding:0 8px}
+.portrait{width:148px;height:148px;border:2px solid}
+.paper{padding:20px}
+.paper h2{font-size:43px}
+.paper p{font:19px/1.4 Georgia,serif;margin:10px 0 18px}
+.tally{padding:12px 0;border-block:1px solid var(--line)}
+.leaders{margin:13px 0;max-height:158px;overflow:auto}
+.leaders a{margin-top:8px;font-size:14px}
+.leaders b{flex:1;overflow-wrap:anywhere}
+.tiny{height:36px;width:36px}
+#book #more,#book #copy{width:100%;margin-top:14px}
+@media(max-width:800px){.shelf{display:flex;flex-direction:column;gap:20px}.directory,#entry{width:100%}#entry{order:-1;position:static;max-height:none;scroll-margin-top:10px}.portrait{width:108px;height:108px}.tabs{display:grid;grid-template-columns:1fr 1fr;text-align:center;gap:0}.tabs a{font-size:15px}.paper{padding:16px}#tiles{grid-template-columns:repeat(2,1fr);gap:10px}#book select{max-width:45%}#book button,#book select,#book input{font-size:14px;padding:10px 8px}.bookhead h2{font-size:35px}.switch{margin-bottom:16px}.tile h3{font-size:22px}}
+.ref{border-left:4px solid #f0bf23;padding:4px 10px;margin:12px 0;font-weight:bold;font-size:15px;line-height:1.4;background:#fff9e2}
+.ref small{display:block;text-transform:uppercase;font:700 11px monospace;letter-spacing:.06em;color:#65522e}
+.filters{flex-wrap:wrap}
+#book .filters input{flex:1 1 190px}
+#book .filters select{min-width:0;flex:1 1 120px}
+@media(max-width:800px){#book .filters input{flex-basis:100%}#book .filters select{max-width:49%}}
+#book .prototype{background:#e5eddc;image-rendering:pixelated;overflow:hidden}
+#book .prototype image{image-rendering:pixelated}
+#book .mini.prototype{width:100%;max-width:135px;height:auto;aspect-ratio:1}
+#book .portrait.prototype{width:min(100%,220px);height:auto;aspect-ratio:1}
+@media(max-width:800px){#book .portrait.prototype{max-width:166px}}
+.tile{position:relative}
+.cup{width:17px;height:17px;vertical-align:middle;flex:none}
+.cup-mark{position:absolute;right:7px;top:7px;display:grid;place-items:center;border:1px solid var(--ink);border-radius:5px;background:#fff4c3;width:25px;height:25px}
+#book .paper h2{line-height:.95;overflow-wrap:anywhere}
+#book .tally{border:0;border-bottom:1px solid var(--line);padding:9px 0 12px;font:700 13px monospace;color:#635f57}
+.trait-race{background:#fff3be;border:1px solid #b38a29;border-radius:7px;padding:12px;margin:14px 0}
+.race-title{display:flex;align-items:center;gap:12px}
+.trait-race .champ-medal{display:block;width:48px;height:51px;image-rendering:pixelated}
+.race-title small{display:flex;align-items:center;gap:5px;letter-spacing:.055em;font:700 11px monospace;text-transform:uppercase;color:#6a4c0e}
+.race-title b{display:block;font:29px/.93 J,sans-serif;margin-top:4px;overflow-wrap:anywhere}
+.race-holder{border-top:1px solid #dcc67b;margin-top:12px;padding-top:9px;line-height:1.45;font-size:13px;overflow-wrap:anywhere}
+.race-holder a,.race-open{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.race-open{display:inline-block;margin:9px 0 1px;font-size:14px}
+.race-open:hover,.race-holder a:hover{color:#795100}
+.view-collection{display:block;text-align:center;background:var(--gold);border:2px solid var(--ink);box-shadow:2px 2px var(--ink);border-radius:6px;font-size:15px;font-weight:700;padding:12px 5px}
+.view-collection:hover{background:#ffe888;text-decoration:none;transform:translateY(-1px)}
+#book #copy{margin-top:10px}
+#book #entry{scrollbar-width:thin}
