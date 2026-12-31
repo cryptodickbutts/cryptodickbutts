@@ -167,10 +167,108 @@ for(let k of [countCategory,'Skin','Hat','Eyes','Body','Hand','Shoes','Mouth','N
  s.id='f'+k;s.onchange=()=>{if(s.value)selected[k]=s.value;else delete selected[k];search()};$('filters').append(l)
 }
 $('filter').onclick=()=>{$('filters').hidden=!$('filters').hidden;$('filter').setAttribute('aria-expanded',!$('filters').hidden)}
+// Listings are public data only. The scheduled job holds the OpenSea key.
+const feedURL='https://raw.githubusercontent.com/cryptodickbutts/cryptodickbutts/refs/heads/adoption-feed/listings.json'
+const tabBar=document.createElement('div')
+tabBar.className='collection-views'
+tabBar.setAttribute('role','group')
+tabBar.setAttribute('aria-label','Availability')
+tabBar.innerHTML='<button id="all-view" aria-pressed="true">All <span id="count"></span></button><button id="adopt-view" aria-pressed="false">Up for Adoption <span id="adopt-count">…</span></button>'
+document.querySelector('.caption h2').replaceWith(tabBar)
+const feedNote=document.createElement('div')
+feedNote.id='feed-note'
+feedNote.setAttribute('role','status')
+tabBar.parentElement.after(feedNote)
+let adoptionOnly=false,listed=new Map(),feedTime=0,failedFeed=false,busyFeed=false,allSort='asc',listedSort='price-low'
+const clock=()=>Math.floor(Date.now()/1000)
+function ethLabel(wei){
+ const s=String(wei).padStart(19,'0'),frac=s.slice(-18).replace(/0+$/,'')
+ const label=s.slice(0,-18)+(frac?'.'+frac:'')
+ return (frac.length>5?'≈'+Number(label).toPrecision(4):label)+' ETH'
+}
+function availability(on){
+ if(on===adoptionOnly)return
+ const sort=$('sort')
+ if(on){
+  allSort=sort.value
+  for(const [key,title] of [['newest','Recently listed'],['price-high','Highest price'],['price-low','Lowest price']])sort.prepend(new Option(title,key))
+ }else{
+  listedSort=sort.value
+  for(const option of [...sort.options])if(['price-low','price-high','newest'].includes(option.value))option.remove()
+ }
+ sort.value=on?listedSort:allSort
+ adoptionOnly=on
+ $('all-view').setAttribute('aria-pressed',String(!on))
+ $('adopt-view').setAttribute('aria-pressed',String(on))
+ search()
+}
+$('all-view').onclick=()=>availability(false)
+$('adopt-view').onclick=()=>availability(true)
+function feedStatus(){
+ const age=clock()-feedTime
+ const label=feedTime?'OpenSea · '+(age<60?'Updated just now':'Updated '+Math.floor(age/60)+' min ago'):''
+ feedNote.textContent=adoptionOnly?(feedTime?label+(failedFeed||age>1800?' · Refresh delayed':'')+' · Confirm price on OpenSea':failedFeed?'Listings unavailable. Try again shortly.':'Loading OpenSea listings…'):''
+ $('adopt-count').title=label||feedNote.textContent
+}
+function refreshPrices(){
+ const previous=limit
+ search()
+ while(limit<previous&&limit<results.length)more()
+ if(opened)detailPrice(opened)
+}
+function detailPrice(id){
+ const link=body.querySelector('.action-grid a[href^="https://opensea.io/"]')
+ if(!link)return
+ const item=listed.get(id)
+ link.textContent=item?'Adopt on OpenSea · '+ethLabel(item.wei)+' ↗':'OpenSea ↗'
+ link.classList.toggle('gold',!!item)
+ link.classList.toggle('adopt-link',!!item)
+}
+function expireListings(){
+ let changed=false
+ if(feedTime&&clock()-feedTime>2700){feedTime=0;listed.clear();failedFeed=true;changed=true}
+ for(const [id,item] of listed)if(item.end<=clock()){listed.delete(id);changed=true}
+ if(changed)refreshPrices()
+ else feedStatus()
+}
+async function loadListings(){
+ if(busyFeed)return
+ busyFeed=true
+ try{
+  const res=await fetch(feedURL,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(12000)})
+  if(!res.ok)throw Error('Listings unavailable')
+  const {asOf,items}=await res.json(),now=clock(),next=new Map()
+  if(!Number.isSafeInteger(asOf)||asOf>now+300||asOf<now-2700||asOf<feedTime||!Array.isArray(items))throw Error('Stale feed')
+  for(const item of items){
+   const {id,wei,start,end}=item
+   if(!db.has(id)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||typeof wei!=='string'||!/^\d{1,40}$/.test(wei)||BigInt(wei)<=0n)throw Error('Invalid price feed')
+   if(start<=now&&end>now&&(!next.has(id)||BigInt(wei)<BigInt(next.get(id).wei)))next.set(id,item)
+  }
+  failedFeed=false
+  if(asOf!==feedTime){feedTime=asOf;listed=next;refreshPrices()}
+ }catch{failedFeed=true;if(!feedTime){$('adopt-count').textContent='—';if(adoptionOnly)$('empty').hidden=true}}
+ finally{busyFeed=false;expireListings()}
+}
+setInterval(()=>{if(!document.hidden)loadListings()},900000)
+setInterval(()=>{if(!document.hidden)expireListings()},30000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){expireListings();if(clock()-feedTime>=900)loadListings()}})
+
 function search(){
  let terms=$('q').value.trim().toLowerCase().split(/\s+/),sort=$('sort').value
  results=catalog.filter(([id,t])=>Object.entries(selected).every(([k,v])=>(k===countCategory?countKey(t):t[k])===v)&&terms.every(q=>!q||(/^#?\d+$/.test(q)?id===Number(q.replace('#','')):(Object.entries(t).flat().join(' ').toLowerCase().includes(q)||(ownerQuery.get(id)||'').includes(q)))))
  if(/^#?5000$/.test($('q').value.trim())&&!Object.keys(selected).length)results=[[5000,{}]]
+ const matches=results.filter(([id])=>listed.has(id))
+ $('count').textContent=results.length.toLocaleString('en-US')
+ $('adopt-count').textContent=feedTime?matches.length.toLocaleString('en-US'):failedFeed?'—':'…'
+ if(adoptionOnly){
+  results=matches
+  if(sort==='newest')results.sort(([a],[b])=>listed.get(b).start-listed.get(a).start||a-b)
+  if(sort==='price-low'||sort==='price-high')results.sort(([a],[b])=>{
+   const x=BigInt(listed.get(a).wei),y=BigInt(listed.get(b).wei)
+   return x===y?a-b:(x<y?-1:1)*(sort==='price-low'?1:-1)
+  })
+ }
+ feedStatus()
  if(sort==='desc')results.reverse()
  if(sort==='traits'||sort==='fewest')results.sort((a,b)=>{
   const x=traitCount(a[1]),y=traitCount(b[1])
@@ -180,7 +278,7 @@ function search(){
  $('chips').replaceChildren()
  for(let k in counts){$('f'+k).value=selected[k]||'';if(selected[k]){let b=document.createElement('button');b.textContent=k+' · '+selected[k]+' ×';b.onclick=()=>{delete selected[k];search()};$('chips').append(b)}}
  if(Object.keys(selected).length||$('q').value){let b=document.createElement('button');b.textContent='Clear all';b.onclick=clearAll;$('chips').append(b)}
- $('count').textContent='('+results.length.toLocaleString('en-US')+')';$('empty').hidden=!!results.length;$('random').disabled=!results.length;grid.replaceChildren();limit=0;more()
+ $('empty').hidden=!!results.length||(adoptionOnly&&!feedTime);$('random').disabled=!results.length;grid.replaceChildren();limit=0;more()
 }
 function clearAll(){selected={};$('q').value='';search()}
 function more(){
@@ -191,7 +289,19 @@ function more(){
  card.firstChild.append(image);card.firstChild.onclick=card.lastChild.firstChild.onclick=()=>openId(id)
  let dl=card.querySelector('a')
  if(id===5000){dl.download='CryptoDickbutt-5000-OG.webp';dl.title='Download OG WebP';dl.setAttribute('aria-label',dl.title);card.querySelector('.meta button').textContent='#5000 OG'}
- src(id).then(url=>dl.href=url);if(id!==5000&&CDBSave.mobile()){dl.title='Save image';dl.setAttribute('aria-label','Save image for '+id);dl.onclick=e=>{e.preventDefault();openId(id)}}grid.append(card)
+ src(id).then(url=>dl.href=url);if(id!==5000&&CDBSave.mobile()){dl.title='Save image';dl.setAttribute('aria-label','Save image for '+id);dl.onclick=e=>{e.preventDefault();openId(id)}}
+ const offer=listed.get(id)
+ if(offer){
+  const buy=document.createElement('a')
+  buy.className='ask-price'
+  buy.href='https://opensea.io/item/ethereum/0x42069abfe407c60cf4ae4112bedead391dba1cdb/'+id
+  buy.target='_blank';buy.rel='noopener noreferrer'
+  buy.textContent=ethLabel(offer.wei);buy.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19L19 5M6 5H19V18"/></svg>')
+  buy.title='View #'+id+' on OpenSea · '+ethLabel(offer.wei)
+  buy.setAttribute('aria-label',buy.title)
+  dl.replaceWith(buy)
+ }
+ grid.append(card)
  }
  $('more').hidden=limit>=results.length;$('more').textContent='Show more · '+limit.toLocaleString('en-US')+' of '+results.length.toLocaleString('en-US')
 }
@@ -219,7 +329,7 @@ function openId(id){
  $('copy').onclick=async()=>{try{let i=$('preview').firstChild;await i.decode();let c=document.createElement('canvas');c.width=c.height=1080;let g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,0,0,1080,1080);await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>c.toBlob(r))})]);notify('Copied at 1080 × 1080')}catch{notify('Clipboard unavailable. Use Save image or Download.')}}
  $('prev').onclick=()=>openId(context[(index+context.length-1)%context.length][0]);$('next').onclick=()=>openId(context[(index+1)%context.length][0])
  $('link').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notify('Link copied')}catch{prompt('Copy this link',location.href)}}
- renderOwner(id)
+ renderOwner(id);detailPrice(id)
  if(!modal.open)modal.showModal();modal.scrollTop=0
 }
 $('close').onclick=()=>modal.close()
@@ -250,4 +360,4 @@ document.onkeydown=e=>{
  }
  if(e.key==='/'&&!modal.open&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}
 }
-search();if(location.search==='?today'){history.replaceState(null,'',location.pathname);$('today2').click()}else openId(+location.hash.slice(1));window.onhashchange=()=>{if(location.hash)openId(+location.hash.slice(1));else modal.close()}
+search();loadListings();if(location.search==='?today'){history.replaceState(null,'',location.pathname);$('today2').click()}else openId(+location.hash.slice(1));window.onhashchange=()=>{if(location.hash)openId(+location.hash.slice(1));else modal.close()}
