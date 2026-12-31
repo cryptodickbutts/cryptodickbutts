@@ -1,0 +1,86 @@
+name: OpenSea adoption feed
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: adoption-feed
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/workflows
+        env:
+          GIT_DEFAULT_HASH: sha256
+      - name: Collect active Series 3 listings
+        env:
+          OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {writeFileSync} from 'node:fs'
+          const key = process.env.OPENSEA_API_KEY
+          if (!key) throw Error('Missing OpenSea API key')
+          const base = 'https://api.opensea.io/api/v2/listings/collection/cryptodickbutts-s3/best'
+          const byId = new Map(), cursors = new Set()
+          const now = Math.floor(Date.now()/1000)
+          let cursor, seen = 0, recognized = 0
+          do {
+            if (cursors.size >= 60 || cursors.has(cursor)) throw Error('Incomplete pagination')
+            cursors.add(cursor)
+            const u = new URL(base)
+            u.searchParams.set('limit','200')
+            u.searchParams.set('include_private_listings','false')
+            if (cursor) u.searchParams.set('next',cursor)
+            let res
+            for (let i=0;i<3;i++) {
+              res = await fetch(u,{headers:{'X-API-KEY':key},redirect:'error',signal:AbortSignal.timeout(20000)})
+              if (res.ok || (res.status !== 429 && res.status < 500)) break
+              await new Promise(r=>setTimeout(r,3000*(i+1)))
+            }
+            if (!res.ok) throw Error('OpenSea HTTP '+res.status)
+            const data = await res.json()
+            if (!Array.isArray(data.listings)) throw Error('Unexpected response')
+            for (const row of data.listings) {
+              seen++
+              const p = row.protocol_data?.parameters, a = p?.offer?.[0], price = row.price?.current
+              if (a?.token?.toLowerCase() !== '0x42069abfe407c60cf4ae4112bedead391dba1cdb' || p.offer.length !== 1) continue
+              if (row.chain && row.chain !== 'ethereum') continue
+              const id = Number(a.identifierOrCriteria), start = Number(p.startTime), end = Number(p.endTime)
+              if (!Number.isInteger(id) || id<160 || id>5360 || id===5000 || !Number.isSafeInteger(end) || !Number.isSafeInteger(start)) continue
+              if (!price || !/^\d+$/.test(String(price.value))) continue
+              recognized++
+              if (start>now || end<=now || row.is_private || (row.status && row.status.toUpperCase()!=='ACTIVE')) continue
+              if (price.currency !== 'ETH' || Number(price.decimals)!==18 || BigInt(price.value)<=0n) continue
+              const wei = String(price.value)
+              if (!byId.has(id) || BigInt(wei)<BigInt(byId.get(id).wei)) byId.set(id,{id,wei,start,end})
+            }
+            cursor = data.next
+            if (cursor && typeof cursor !== 'string') throw Error('Invalid next cursor')
+            if (cursor) await new Promise(r=>setTimeout(r,1200))
+          } while(cursor)
+          if (seen && !recognized) throw Error('Unrecognized listing format')
+          console.log('Listings read:',seen,'Unique public ETH listings:',byId.size)
+          writeFileSync('listings.json',JSON.stringify({asOf:now,items:[...byId.values()]})+'\n')
+          NODE
+      - name: Publish the price feed separately from the website
+        run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch=adoption-feed
+          parent=()
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "refs/heads/$branch"
+            parent=(-p FETCH_HEAD)
+          fi
+          blob=$(git hash-object -w listings.json)
+          tree=$(printf '100644 blob %s\tlistings.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m 'Refresh public ETH listings [skip ci]')
+          git push origin "$commit:refs/heads/$branch"
