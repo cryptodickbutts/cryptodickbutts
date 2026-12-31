@@ -208,10 +208,19 @@ function availability(on){
 }
 $('all-view').onclick=()=>availability(false)
 $('adopt-view').onclick=()=>availability(true)
+const feedMaxAge=6*3600
+let lastAttempt=0,delayed=false
 function feedStatus(){
  const age=clock()-feedTime
  const label=feedTime?(age<60?'Updated just now':'Updated '+Math.floor(age/60)+' min ago'):''
- feedNote.textContent=adoptionOnly?(feedTime?label+(failedFeed||age>1800?' · Refresh delayed':'')+' · Confirm price on OpenSea':failedFeed?'Listings unavailable. Try again shortly.':'Loading OpenSea listings…'):''
+ feedNote.textContent=adoptionOnly?(feedTime?(delayed?'Last known listings · '+label+' · Refresh delayed':label+(failedFeed||age>1800?' · Refresh delayed':''))+' · Confirm price on OpenSea':failedFeed?'Listings unavailable. Try again shortly.':'Loading OpenSea listings…'):''
+ if(adoptionOnly&&failedFeed&&!feedTime){
+  const market=document.createElement('a')
+  market.href='https://opensea.io/collection/cryptodickbutts-s3'
+  market.textContent='View on OpenSea ↗'
+  market.target='_blank';market.rel='noopener noreferrer'
+  feedNote.append(' ',market)
+ }
  $('adopt-count').title=label||feedNote.textContent
 }
 function refreshPrices(){
@@ -236,40 +245,50 @@ function detailPrice(id){
   panel.innerHTML='<div><div class="adoption-label">UP FOR ADOPTION</div><strong></strong></div><a class="btn gold" target="_blank" rel="noopener noreferrer">Adopt on OpenSea <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19L19 5M6 5H19V18"/></svg></a>'
   $('owner').after(panel)
  }
+ panel.querySelector('.adoption-label').textContent=delayed?'LAST KNOWN PRICE':'UP FOR ADOPTION'
  const price=ethLabel(item.wei)
  panel.querySelector('strong').textContent=price
  const adopt=panel.querySelector('a')
+ adopt.firstChild.nodeValue=delayed?'Check on OpenSea ':'Adopt on OpenSea '
  adopt.href=link.href
- adopt.setAttribute('aria-label','Adopt #'+id+' on OpenSea for '+price+' (opens in a new tab)')
+ adopt.setAttribute('aria-label',(delayed?'Check availability of #'+id+' on OpenSea, last known price ':'Adopt #'+id+' on OpenSea for ')+price+' (opens in a new tab)')
 }
 function expireListings(){
  let changed=false
- if(feedTime&&clock()-feedTime>2700){feedTime=0;listed.clear();failedFeed=true;changed=true}
+ if(feedTime&&clock()-feedTime>feedMaxAge){feedTime=0;listed.clear();failedFeed=true;changed=true}
+ const stale=!!feedTime&&clock()-feedTime>2700
+ if(stale!==delayed){delayed=stale;changed=true}
  for(const [id,item] of listed)if(item.end<=clock()){listed.delete(id);changed=true}
  if(changed)refreshPrices()
  else feedStatus()
 }
 async function loadListings(){
  if(busyFeed)return
- busyFeed=true
+ busyFeed=true;lastAttempt=clock()
  try{
-  const res=await fetch(feedURL,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(12000)})
+  const res=await fetch(feedURL+'?v='+Math.floor(lastAttempt/60),{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(12000)})
   if(!res.ok)throw Error('Listings unavailable')
   const {asOf,items}=await res.json(),now=clock(),next=new Map()
-  if(!Number.isSafeInteger(asOf)||asOf>now+300||asOf<now-2700||asOf<feedTime||!Array.isArray(items))throw Error('Stale feed')
+  if(!Number.isSafeInteger(asOf)||asOf>now+300||asOf<now-feedMaxAge||asOf<feedTime||!Array.isArray(items))throw Error('Stale feed')
   for(const item of items){
    const {id,wei,start,end}=item
    if(!db.has(id)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||typeof wei!=='string'||!/^\d{1,40}$/.test(wei)||BigInt(wei)<=0n)throw Error('Invalid price feed')
    if(start<=now&&end>now&&(!next.has(id)||BigInt(wei)<BigInt(next.get(id).wei)))next.set(id,item)
   }
   failedFeed=false
-  if(asOf!==feedTime){feedTime=asOf;listed=next;refreshPrices()}
+  if(asOf!==feedTime){feedTime=asOf;delayed=now-asOf>2700;listed=next;refreshPrices()}
  }catch{failedFeed=true;if(!feedTime){$('adopt-count').textContent='—';if(adoptionOnly)$('empty').hidden=true}}
  finally{busyFeed=false;expireListings()}
 }
-setInterval(()=>{if(!document.hidden)loadListings()},900000)
-setInterval(()=>{if(!document.hidden)expireListings()},30000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){expireListings();if(clock()-feedTime>=900)loadListings()}})
+function pollListings(){
+ if(document.hidden)return
+ expireListings()
+ const now=clock()
+ if(now-lastAttempt>=60&&(failedFeed||!feedTime||now-feedTime>=900))loadListings()
+}
+setInterval(pollListings,30000)
+document.addEventListener('visibilitychange',pollListings)
+window.addEventListener('online',pollListings)
 
 function search(){
  let terms=$('q').value.trim().toLowerCase().split(/\s+/),sort=$('sort').value
@@ -309,13 +328,13 @@ function more(){
  if(id===5000){dl.download='CryptoDickbutt-5000-OG.webp';dl.title='Download OG WebP';dl.setAttribute('aria-label',dl.title);card.querySelector('.meta button').textContent='#5000 OG'}
  src(id).then(url=>dl.href=url);if(id!==5000&&CDBSave.mobile()){dl.title='Save image';dl.setAttribute('aria-label','Save image for '+id);dl.onclick=e=>{e.preventDefault();openId(id)}}
  const offer=listed.get(id)
- if(offer){
+ if(offer&&(!delayed||adoptionOnly)){
   const buy=document.createElement('a')
   buy.className='ask-price'
   buy.href='https://opensea.io/item/ethereum/0x42069abfe407c60cf4ae4112bedead391dba1cdb/'+id
   buy.target='_blank';buy.rel='noopener noreferrer'
-  buy.textContent=ethLabel(offer.wei);buy.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19L19 5M6 5H19V18"/></svg>')
-  buy.title='View #'+id+' on OpenSea · '+ethLabel(offer.wei)
+  buy.textContent=delayed?'Check price':ethLabel(offer.wei);buy.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19L19 5M6 5H19V18"/></svg>')
+  buy.title='View #'+id+' on OpenSea · '+(delayed?'Last known price ':'')+ethLabel(offer.wei)
   buy.setAttribute('aria-label',buy.title)
   dl.replaceWith(buy)
  }
