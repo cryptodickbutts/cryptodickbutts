@@ -198,6 +198,10 @@ function availability(on){
  }
  sort.value=on?listedSort:allSort
  adoptionOnly=on
+ const viewURL=new URL(location.href)
+ if(on)viewURL.searchParams.set('adopt','')
+ else viewURL.searchParams.delete('adopt')
+ history.replaceState(null,'',viewURL.pathname+viewURL.search.replace(/([?&])adopt=(?=&|$)/,'$1adopt')+viewURL.hash)
  $('all-view').setAttribute('aria-pressed',String(!on))
  $('adopt-view').setAttribute('aria-pressed',String(on))
  search()
@@ -374,4 +378,4 @@ document.onkeydown=e=>{
  }
  if(e.key==='/'&&!modal.open&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}
 }
-search();loadListings();if(location.search==='?today'){history.replaceState(null,'',location.pathname);$('today2').click()}else openId(+location.hash.slice(1));window.onhashchange=()=>{if(location.hash)openId(+location.hash.slice(1));else modal.close()}
+if(new URLSearchParams(location.search).has('adopt'))availability(true);else search();loadListings();if(location.search==='?today'){history.replaceState(null,'',location.pathname);$('today2').click()}else openId(+location.hash.slice(1));window.onhashchange=()=>{if(location.hash)openId(+location.hash.slice(1));else modal.close()}
