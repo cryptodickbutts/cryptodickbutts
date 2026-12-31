@@ -39,7 +39,7 @@ function notify(t){let n=$('toast');(modal.open?modal:document.body).append(n);n
 async function src(id,bg=0){
  if(id===5000)return 'og5000.webp'
  let n=Math.floor(id/100)
- if(!cache.has(n))cache.set(n,fetch('sheet'+n+'.json?v=alpha-repair-2').then(r=>r.json()).catch(e=>{cache.delete(n);throw e}))
+ if(!cache.has(n))cache.set(n,fetch('sheet'+n+'.json?v=alpha-repair-547').then(r=>r.json()).catch(e=>{cache.delete(n);throw e}))
  return 'data:image/png;base64,'+(await cache.get(n))[id][+bg]
 }
 function pic(id,bg=false){let i=new Image;i.alt='CryptoDickbutt #'+id;src(id,bg).then(s=>i.src=s).catch(()=>notify('Artwork unavailable. Please reload.'));return i}
@@ -290,7 +290,17 @@ setInterval(pollListings,30000)
 document.addEventListener('visibilitychange',pollListings)
 window.addEventListener('online',pollListings)
 
+const initialView=new URLSearchParams(location.search)
+const initialKey=initialView.get('category'),initialTrait=initialView.get('trait')
+if(initialKey&&initialTrait&&Object.hasOwn(counts,initialKey)&&Object.hasOwn(counts[initialKey],initialTrait)){
+ selected[initialKey]=initialTrait
+}
 function search(){
+ if(initialKey&&selected[initialKey]!==initialTrait&&new URLSearchParams(location.search).has('trait')){
+  const url=new URL(location.href)
+  url.searchParams.delete('category');url.searchParams.delete('trait')
+  history.replaceState(null,'',url)
+ }
  let terms=$('q').value.trim().toLowerCase().split(/\s+/),sort=$('sort').value
  results=catalog.filter(([id,t])=>Object.entries(selected).every(([k,v])=>(k===countCategory?countKey(t):t[k])===v)&&terms.every(q=>!q||(/^#?\d+$/.test(q)?id===Number(q.replace('#','')):(Object.entries(t).flat().join(' ').toLowerCase().includes(q)||(ownerQuery.get(id)||'').includes(q)))))
  if(/^#?5000$/.test($('q').value.trim())&&!Object.keys(selected).length)results=[[5000,{}]]
